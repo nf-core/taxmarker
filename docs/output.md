@@ -416,16 +416,12 @@ See [Divided tree search](usage/divided_tree_search.md).
   - `*.mis`: sativa-epang's own report of mislabelled sequences.
   - `*.mislabels.tsv`: the same mislabels with the columns of the [mislabels table](#mislabels).
   - `*.summary.txt`: run statistics: the number of sequences scored and of putative mislabels.
-  - `lootasks/*.l1o_tasks/`: the leave-one-out folds before placement, one `fold_NNN/` directory per fold with the reduced reference (`ref.fasta`, `ref.nwk`), the sequences taken out (`query.fasta`) and the model, plus a `manifest.json` that lists the folds and a `model` file.
-  - `looplace/*.l1o_tasks/`: the same folds after placement by [EPA-ng](https://github.com/pierrebarbera/epa-ng), with the placements (`epa_result.jplace`) and logs in each fold directory.
-    Only when all folds are placed in one job.
-  - `mergefolds/*.l1o_tasks/`: the placed folds gathered from all jobs.
-    Only when `--folds_per_job` splits the placement over more than one job.
 
 </details>
 
 The placement uses the [sativa-epang](https://github.com/Aaramis/sativa-epang) fork of SATIVA, which places with EPA-ng.
 The sequences are split into folds; for each fold, its sequences are removed from the reference tree and placed back, and the placements are scored against the declared taxonomy.
+The folds and their placements are not published: each fold holds a near-complete copy of the alignment.
 
 ## Reporting
 
