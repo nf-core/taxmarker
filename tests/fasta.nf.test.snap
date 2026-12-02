@@ -6,21 +6,15 @@
                     "biopython": 1.84,
                     "python": "3.12.12"
                 },
-                "CHECKNAMECONSISTENCY": {
-                    "biopython": 1.84,
-                    "python": "3.12.12"
-                },
                 "CLUSTERSELECT": {
                     "python": "3.12.12"
                 },
-                "EMBOSS_SEQRET": {
-                    "emboss": "6.6.0.0"
+                "PREPAREINPUT": {
+                    "biopython": 1.84,
+                    "python": "3.12.12"
                 },
                 "RAXMLNG_SEARCH": {
                     "raxmlng": "2.0.3"
-                },
-                "RESOLVETAXONOMY": {
-                    "python": "3.12.12"
                 },
                 "SATIVAEPANG_LOOPLACE": {
                     "sativaepang": "0.10.3"
@@ -54,15 +48,10 @@
             [
                 "checkaligned",
                 "checkaligned/user-alignment.aligned.fasta",
-                "checknameconsistency",
-                "checknameconsistency/user-alignment.checked.alnfna",
-                "checknameconsistency/user-alignment.checked.tax",
                 "clusterselect",
                 "clusterselect/user-alignment.representatives.fasta",
                 "clusterselect/user-alignment.representatives.tax",
                 "clusterselect/user-alignment.selection.tsv",
-                "emboss",
-                "emboss/user-alignment.fasta",
                 "mislabels",
                 "mislabels/user-alignment.mislabels.tsv",
                 "multiqc",
@@ -77,15 +66,15 @@
                 "multiqc/multiqc_report.html",
                 "pipeline_info",
                 "pipeline_info/nf_core_taxmarker_software_mqc_versions.yml",
+                "prepareinput",
+                "prepareinput/user-alignment.prepared.fasta",
+                "prepareinput/user-alignment.prepared.tax",
+                "prepareinput/user-alignment.warnings.txt",
                 "raxmlng",
                 "raxmlng/user-alignment.raxml.bestModel",
                 "raxmlng/user-alignment.raxml.bestTree",
                 "raxmlng/user-alignment.raxml.log",
                 "raxmlng/user-alignment.raxml.startTree",
-                "resolvetaxonomy",
-                "resolvetaxonomy/user-alignment.resolved.alnfna",
-                "resolvetaxonomy/user-alignment.resolved.tax",
-                "resolvetaxonomy/user-alignment.warnings.txt",
                 "sativaepang",
                 "sativaepang/looplace",
                 "sativaepang/looplace/user-alignment.l1o_tasks",
@@ -336,20 +325,17 @@
             ],
             [
                 "user-alignment.aligned.fasta:md5,0ad3ff854bc27adf0b30b8a4e3627b61",
-                "user-alignment.checked.alnfna:md5,736cc925350d2143c48f3a8b06a670c2",
-                "user-alignment.checked.tax:md5,f634269ab9aea1616bf9b76758f6cd44",
                 "user-alignment.representatives.fasta:md5,0ad3ff854bc27adf0b30b8a4e3627b61",
                 "user-alignment.representatives.tax:md5,506b2a5dc1a69fceeb6ba65cde042633",
                 "user-alignment.selection.tsv:md5,2e5054af4c63fc8741c037ce318028e8",
-                "user-alignment.fasta:md5,452d9754506eefcb9ed4891fc569f93a",
                 "user-alignment.mislabels.tsv:md5,287559d47c7e21d4cde87df50d8ec1e6",
                 "multiqc_citations.txt:md5,4c806e63a283ec1b7e78cdae3a923d4f",
+                "user-alignment.prepared.fasta:md5,452d9754506eefcb9ed4891fc569f93a",
+                "user-alignment.prepared.tax:md5,f634269ab9aea1616bf9b76758f6cd44",
+                "user-alignment.warnings.txt:md5,d41d8cd98f00b204e9800998ecf8427e",
                 "user-alignment.raxml.bestModel:md5,f6d67e811d1303d5afc6e2a47db26319",
                 "user-alignment.raxml.bestTree:md5,639aa6bdfee9f77150926477a836308b",
                 "user-alignment.raxml.startTree:md5,8a914f74ef36042f6d9a98f351b74f0c",
-                "user-alignment.resolved.alnfna:md5,736cc925350d2143c48f3a8b06a670c2",
-                "user-alignment.resolved.tax:md5,f634269ab9aea1616bf9b76758f6cd44",
-                "user-alignment.warnings.txt:md5,d41d8cd98f00b204e9800998ecf8427e",
                 "model:md5,f6d67e811d1303d5afc6e2a47db26319",
                 "query.fasta:md5,b8a08c188a7d3fcacc738c0639909261",
                 "ref.fasta:md5,e625c7ab5b320b4a7a735763ae622157",
@@ -464,10 +450,10 @@
                 "user-alignment.weightfiltered.ungapped.fasta:md5,2d4d46cc6ffcc739450530ceeeabb665"
             ]
         ],
-        "timestamp": "2026-11-16T16:51:30.441212344",
+        "timestamp": "2026-12-02T16:32:31.719529",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.04.6"
+            "nextflow": "26.10.7"
         }
     }
 }
