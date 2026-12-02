@@ -102,7 +102,7 @@ workflow PIPELINE_INITIALISATION {
 
     // '' stands in for an absent taxonomy: a bare [] emitted by a channel is
     // flattened away by .combine(). workflows/taxmarker.nf turns it back into [] at
-    // RESOLVETAXONOMY's input tuple.
+    // PREPAREINPUT's input tuple.
     ch_taxonomy  = taxonomy ? channel.fromPath(taxonomy) : channel.value('')
     ch_sequences = channel.fromPath(sequences)
 

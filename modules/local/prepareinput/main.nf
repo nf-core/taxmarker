@@ -1,10 +1,4 @@
-// Output is always plain text (SeqIO.write never re-compresses), so a gzipped
-// input's real extension is one level in from its name, not its outer `.gz`.
-def resolvedExtension(seq) {
-    seq.name.endsWith('.gz') ? seq.name.tokenize('.')[-2] : seq.extension
-}
-
-process RESOLVETAXONOMY {
+process PREPAREINPUT {
     tag "$meta.id"
     label 'process_low'
 
@@ -18,10 +12,10 @@ process RESOLVETAXONOMY {
     val unresolved_pattern
 
     output:
-    tuple val(meta), path("*.resolved.tax"),                     emit: taxonomy
-    tuple val(meta), path("*.resolved.${resolvedExtension(sequences)}"), emit: sequences
-    tuple val(meta), path("*.warnings.txt"),                     emit: warnings
-    path "versions.yml",                                         emit: versions, topic: versions
+    tuple val(meta), path("*.prepared.tax"),   emit: taxonomy
+    tuple val(meta), path("*.prepared.fasta"), emit: sequences
+    tuple val(meta), path("*.warnings.txt"),   emit: warnings
+    path "versions.yml",                       emit: versions, topic: versions
 
     when:
     task.ext.when == null || task.ext.when
@@ -30,23 +24,24 @@ process RESOLVETAXONOMY {
     def prefix = task.ext.prefix ?: "${meta.id}"
     // An absent optional path stages as an empty list (falsy), never as the text "[]".
     def taxonomy_in = taxonomy ? "${taxonomy}" : ''
-    def sequences_ext = resolvedExtension(sequences)
     """
-    resolvetaxonomy.py "${taxonomy_in}" "${sequences}" "${prefix}.resolved.tax" "${prefix}.resolved.${sequences_ext}" "${prefix}.warnings.txt" '${unresolved_pattern}'
+    prepareinput.py "${taxonomy_in}" "${sequences}" "${prefix}.prepared.tax" "${prefix}.prepared.fasta" "${prefix}.warnings.txt" '${unresolved_pattern}'
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
         python: \$(python3 --version | sed 's/Python //')
+        biopython: \$(python3 -c "import Bio; print(Bio.__version__)")
     END_VERSIONS
     """
 
     stub:
     def prefix = task.ext.prefix ?: "${meta.id}"
     """
-    touch ${prefix}.resolved.tax ${prefix}.resolved.${resolvedExtension(sequences)} ${prefix}.warnings.txt
+    touch ${prefix}.prepared.tax ${prefix}.prepared.fasta ${prefix}.warnings.txt
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
         python: \$(python3 --version | sed 's/Python //')
+        biopython: \$(python3 -c "import Bio; print(Bio.__version__)")
     END_VERSIONS
     """
 }

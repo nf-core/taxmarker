@@ -1,13 +1,13 @@
 nextflow_process {
 
-    name "Test Process RESOLVETAXONOMY"
+    name "Test Process PREPAREINPUT"
     script "../main.nf"
-    process "RESOLVETAXONOMY"
+    process "PREPAREINPUT"
 
     tag "modules"
     tag "modules_local"
     tag "taxmarker"
-    tag "taxmarker/resolvetaxonomy"
+    tag "taxmarker/prepareinput"
 
     test("taxmarker - embedded taxonomy, no external file") {
 
@@ -16,7 +16,7 @@ nextflow_process {
                 """
                 input[1] = params.unresolved_rank_pattern
                 input[0] = [
-                    [ id:'resolvetaxonomy_test' ],
+                    [ id:'prepareinput_test' ],
                     [],
                     file(params.pipelines_testdata_base_path + 'taxmarker/testdata/resolvetaxonomy_test_embedded.fasta', checkIfExists: true),
                 ]
@@ -52,7 +52,7 @@ nextflow_process {
                 """
                 input[1] = params.unresolved_rank_pattern
                 input[0] = [
-                    [ id:'resolvetaxonomy_test' ],
+                    [ id:'prepareinput_test' ],
                     file(params.pipelines_testdata_base_path + 'taxmarker/testdata/resolvetaxonomy_test.tax', checkIfExists: true),
                     file(params.pipelines_testdata_base_path + 'taxmarker/testdata/resolvetaxonomy_test_embedded.fasta', checkIfExists: true),
                 ]
@@ -88,7 +88,7 @@ nextflow_process {
                 """
                 input[1] = params.unresolved_rank_pattern
                 input[0] = [
-                    [ id:'resolvetaxonomy_test' ],
+                    [ id:'prepareinput_test' ],
                     file(params.pipelines_testdata_base_path + 'taxmarker/testdata/gapfilter_test.tax', checkIfExists: true),
                     file(params.pipelines_testdata_base_path + 'taxmarker/testdata/gapfilter_test.fasta', checkIfExists: true),
                 ]
@@ -114,10 +114,10 @@ nextflow_process {
         when {
             process {
                 """
-                def fasta = File.createTempFile('resolvetaxonomy_brackets', '.fasta')
+                def fasta = File.createTempFile('prepareinput_brackets', '.fasta')
                 fasta.text = '>SeqA Bacteria;PhylumA;ClassA;OrderA;FamilyA;GenusA;SpeciesA [locus_tag=abc] [location=1..100]\\nACGT\\n'
                 input[1] = params.unresolved_rank_pattern
-                input[0] = [ [ id:'resolvetaxonomy_test' ], [], file(fasta.toString()) ]
+                input[0] = [ [ id:'prepareinput_test' ], [], file(fasta.toString()) ]
                 """
             }
         }
@@ -141,12 +141,12 @@ nextflow_process {
         when {
             process {
                 """
-                def fasta = File.createTempFile('resolvetaxonomy_gz', '.fasta')
+                def fasta = File.createTempFile('prepareinput_gz', '.fasta')
                 fasta.text = '>SeqA Bacteria;PhylumA;ClassA;OrderA;FamilyA;GenusA;SpeciesA\\nACGT\\n'
                 def gz = new File(fasta.toString() + '.gz')
                 new java.util.zip.GZIPOutputStream(gz.newOutputStream()).withCloseable { it << fasta.bytes }
                 input[1] = params.unresolved_rank_pattern
-                input[0] = [ [ id:'resolvetaxonomy_test' ], [], file(gz.toString()) ]
+                input[0] = [ [ id:'prepareinput_test' ], [], file(gz.toString()) ]
                 """
             }
         }
@@ -172,14 +172,14 @@ nextflow_process {
         when {
             process {
                 """
-                def tax = File.createTempFile('resolvetaxonomy_gz', '.tax')
+                def tax = File.createTempFile('prepareinput_gz', '.tax')
                 tax.text = 'SeqA\\tBacteria;PhylumA;ClassA;OrderA;FamilyA;GenusA;SpeciesA\\n'
                 def gz = new File(tax.toString() + '.gz')
                 new java.util.zip.GZIPOutputStream(gz.newOutputStream()).withCloseable { it << tax.bytes }
-                def fasta = File.createTempFile('resolvetaxonomy_gz', '.fasta')
+                def fasta = File.createTempFile('prepareinput_gz', '.fasta')
                 fasta.text = '>SeqA\\nACGT\\n'
                 input[1] = params.unresolved_rank_pattern
-                input[0] = [ [ id:'resolvetaxonomy_test' ], file(gz.toString()), file(fasta.toString()) ]
+                input[0] = [ [ id:'prepareinput_test' ], file(gz.toString()), file(fasta.toString()) ]
                 """
             }
         }
@@ -203,7 +203,7 @@ nextflow_process {
         when {
             process {
                 """
-                def tax = File.createTempFile('resolvetaxonomy_partial', '.tax')
+                def tax = File.createTempFile('prepareinput_partial', '.tax')
                 tax.text = [
                     'Full\\td__A;p__B;c__C;o__O;f__F;g__Gx;s__Gx full',
                     'Placeholder\\td__A;p__B;c__C;o__O;f__F;g__Gx;s__',
@@ -212,10 +212,10 @@ nextflow_process {
                     'Spaces\\tBacteria;PhylumA; ;  ',
                     'Interior\\td__A;p__B;c__;o__O;f__F;g__;s__',
                 ].join('\\n') + '\\n'
-                def fasta = File.createTempFile('resolvetaxonomy_partial', '.fasta')
+                def fasta = File.createTempFile('prepareinput_partial', '.fasta')
                 fasta.text = ['Full', 'Placeholder', 'Genus', 'Empty', 'Spaces', 'Interior'].collect { ">\${it}\\nACGT\\n" }.join()
                 input[1] = params.unresolved_rank_pattern
-                input[0] = [ [ id:'resolvetaxonomy_test' ], file(tax.toString()), file(fasta.toString()) ]
+                input[0] = [ [ id:'prepareinput_test' ], file(tax.toString()), file(fasta.toString()) ]
                 """
             }
         }
@@ -242,7 +242,7 @@ nextflow_process {
         when {
             process {
                 """
-                def fasta = File.createTempFile('resolvetaxonomy_embedded_partial', '.fasta')
+                def fasta = File.createTempFile('prepareinput_embedded_partial', '.fasta')
                 fasta.text = [
                     '>Full d__A;p__B;c__C;o__O;f__F;g__Gx;s__Gx full [locus_tag=abc]',
                     '>Placeholder d__A;p__B;c__C;o__O;f__F;g__Gx;s__',
@@ -250,7 +250,7 @@ nextflow_process {
                     '>Interior d__A;p__B;c__;o__O;f__F;g__;s__',
                 ].collect { it + '\\nACGT\\n' }.join()
                 input[1] = params.unresolved_rank_pattern
-                input[0] = [ [ id:'resolvetaxonomy_test' ], [], file(fasta.toString()) ]
+                input[0] = [ [ id:'prepareinput_test' ], [], file(fasta.toString()) ]
                 """
             }
         }
@@ -275,7 +275,7 @@ nextflow_process {
         when {
             process {
                 """
-                def tax = File.createTempFile('resolvetaxonomy_unresolved', '.tax')
+                def tax = File.createTempFile('prepareinput_unresolved', '.tax')
                 tax.text = [
                     'GenusAndSpecies\\tk__V;p__A;c__C;o__O;f__Orchid;g__Orchid_gen_Incertae_sedis;s__Orchid_sp',
                     'SpOnly\\tk__V;p__A;c__C;o__O;f__F;g__Hoya;s__Hoya_sp',
@@ -300,10 +300,10 @@ nextflow_process {
                     'SppInName\\tk__V;p__A;c__C;o__O;f__F;g__Gx;s__Gxspp',
                 ].join('\\n') + '\\n'
                 def names = ['GenusAndSpecies', 'SpOnly', 'SpDot', 'Unidentified', 'FamilyToSpecies', 'AllPlaceholders', 'NoPrefix', 'InteriorIncertae', 'GtdbPlaceholder', 'SpSpace', 'SpSpaceDot', 'TwoLetterPrefix', 'SimilarRealNames', 'SpNov', 'SpNumbered', 'Spp', 'SppDot', 'SppSpace', 'SppSpaceDot', 'SppNumbered', 'SppInName']
-                def fasta = File.createTempFile('resolvetaxonomy_unresolved', '.fasta')
+                def fasta = File.createTempFile('prepareinput_unresolved', '.fasta')
                 fasta.text = names.collect { ">\${it}\\nACGT\\n" }.join()
                 input[1] = params.unresolved_rank_pattern
-                input[0] = [ [ id:'resolvetaxonomy_test' ], file(tax.toString()), file(fasta.toString()) ]
+                input[0] = [ [ id:'prepareinput_test' ], file(tax.toString()), file(fasta.toString()) ]
                 """
             }
         }
@@ -353,14 +353,14 @@ nextflow_process {
         when {
             process {
                 """
-                def fasta = File.createTempFile('resolvetaxonomy_embedded_unresolved', '.fasta')
+                def fasta = File.createTempFile('prepareinput_embedded_unresolved', '.fasta')
                 fasta.text = [
                     '>GenusAndSpecies k__V;p__A;c__C;o__O;f__Orchid;g__Orchid_gen_Incertae_sedis;s__Orchid_sp [locus_tag=abc]',
                     '>SpOnly k__V;p__A;c__C;o__O;f__F;g__Hoya;s__Hoya_sp',
                     '>Interior k__V;p__A;c__C;o__Eud;f__Eud_fam_Incertae_sedis;g__Gx;s__Gx_one',
                 ].collect { it + '\\nACGT\\n' }.join()
                 input[1] = params.unresolved_rank_pattern
-                input[0] = [ [ id:'resolvetaxonomy_test' ], [], file(fasta.toString()) ]
+                input[0] = [ [ id:'prepareinput_test' ], [], file(fasta.toString()) ]
                 """
             }
         }
@@ -384,7 +384,7 @@ nextflow_process {
         when {
             process {
                 """
-                def tax = File.createTempFile('resolvetaxonomy_pattern', '.tax')
+                def tax = File.createTempFile('prepareinput_pattern', '.tax')
                 tax.text = [
                     'Uncultured\\td__A;p__B;c__C;o__O;f__F;g__Gx;s__Uncultured_bacterium',
                     'WithSpace\\td__A;p__B;c__C;o__O;f__F;g__Gx;s__Gx environmental sample',
@@ -392,10 +392,10 @@ nextflow_process {
                     'IncertaeKept\\td__A;p__B;c__C;o__O;f__F_Incertae_sedis',
                     'BlankStillTrimmed\\td__A;p__B;c__C;o__O;f__F;g__;s__',
                 ].join('\\n') + '\\n'
-                def fasta = File.createTempFile('resolvetaxonomy_pattern', '.fasta')
+                def fasta = File.createTempFile('prepareinput_pattern', '.fasta')
                 fasta.text = ['Uncultured', 'WithSpace', 'SpKept', 'IncertaeKept', 'BlankStillTrimmed'].collect { ">\${it}\\nACGT\\n" }.join()
                 input[1] = '(?i)^uncultured|environmental sample'
-                input[0] = [ [ id:'resolvetaxonomy_test' ], file(tax.toString()), file(fasta.toString()) ]
+                input[0] = [ [ id:'prepareinput_test' ], file(tax.toString()), file(fasta.toString()) ]
                 """
             }
         }
@@ -424,16 +424,16 @@ nextflow_process {
         when {
             process {
                 """
-                def tax = File.createTempFile('resolvetaxonomy_root', '.tax')
+                def tax = File.createTempFile('prepareinput_root', '.tax')
                 tax.text = [
                     'RootPlaceholder\\tk__V_sp',
                     'AllUnidentified\\tunidentified;unidentified',
                     'MatchAll\\tk__V;p__A_sp',
                 ].join('\\n') + '\\n'
-                def fasta = File.createTempFile('resolvetaxonomy_root', '.fasta')
+                def fasta = File.createTempFile('prepareinput_root', '.fasta')
                 fasta.text = ['RootPlaceholder', 'AllUnidentified', 'MatchAll'].collect { ">\${it}\\nACGT\\n" }.join()
                 input[1] = params.unresolved_rank_pattern
-                input[0] = [ [ id:'resolvetaxonomy_test' ], file(tax.toString()), file(fasta.toString()) ]
+                input[0] = [ [ id:'prepareinput_test' ], file(tax.toString()), file(fasta.toString()) ]
                 """
             }
         }
@@ -460,12 +460,12 @@ nextflow_process {
         when {
             process {
                 """
-                def tax = File.createTempFile('resolvetaxonomy_badpattern', '.tax')
+                def tax = File.createTempFile('prepareinput_badpattern', '.tax')
                 tax.text = 'A\\td__A;p__B\\n'
-                def fasta = File.createTempFile('resolvetaxonomy_badpattern', '.fasta')
+                def fasta = File.createTempFile('prepareinput_badpattern', '.fasta')
                 fasta.text = '>A\\nACGT\\n'
                 input[1] = 'x(?i)abc'
-                input[0] = [ [ id:'resolvetaxonomy_test' ], file(tax.toString()), file(fasta.toString()) ]
+                input[0] = [ [ id:'prepareinput_test' ], file(tax.toString()), file(fasta.toString()) ]
                 """
             }
         }
@@ -482,15 +482,15 @@ nextflow_process {
         when {
             process {
                 """
-                def tax = File.createTempFile('resolvetaxonomy_nopattern', '.tax')
+                def tax = File.createTempFile('prepareinput_nopattern', '.tax')
                 tax.text = [
                     'Placeholders\\td__A;p__B;c__C;o__O;f__F;g__Gx_gen_Incertae_sedis;s__Gx_sp',
                     'Empty\\td__A;p__B;c__C;o__O;f__F;g__;s__',
                 ].join('\\n') + '\\n'
-                def fasta = File.createTempFile('resolvetaxonomy_nopattern', '.fasta')
+                def fasta = File.createTempFile('prepareinput_nopattern', '.fasta')
                 fasta.text = ['Placeholders', 'Empty'].collect { ">\${it}\\nACGT\\n" }.join()
                 input[1] = ''
-                input[0] = [ [ id:'resolvetaxonomy_test' ], file(tax.toString()), file(fasta.toString()) ]
+                input[0] = [ [ id:'prepareinput_test' ], file(tax.toString()), file(fasta.toString()) ]
                 """
             }
         }
@@ -513,17 +513,17 @@ nextflow_process {
         when {
             process {
                 """
-                def tax = File.createTempFile('resolvetaxonomy_unannotated', '.tax')
+                def tax = File.createTempFile('prepareinput_unannotated', '.tax')
                 tax.text = [
                     'Named\\td__A;p__B;c__C',
                     'Blank\\t;;;;;;',
                     'Placeholders\\td__;p__;c__;o__;f__;g__;s__',
                     'NoLineage\\t',
                 ].join('\\n') + '\\n'
-                def fasta = File.createTempFile('resolvetaxonomy_unannotated', '.fasta')
+                def fasta = File.createTempFile('prepareinput_unannotated', '.fasta')
                 fasta.text = ['Named', 'Blank', 'Placeholders', 'NoLineage'].collect { ">\${it}\\nACGT\\n" }.join()
                 input[1] = params.unresolved_rank_pattern
-                input[0] = [ [ id:'resolvetaxonomy_test' ], file(tax.toString()), file(fasta.toString()) ]
+                input[0] = [ [ id:'prepareinput_test' ], file(tax.toString()), file(fasta.toString()) ]
                 """
             }
         }
@@ -549,16 +549,16 @@ nextflow_process {
         when {
             process {
                 """
-                def tax = File.createTempFile('resolvetaxonomy_extra', '.tax')
+                def tax = File.createTempFile('prepareinput_extra', '.tax')
                 tax.text = [
                     'Kept\\td__A;p__B;c__C',
                     'NotInSequences\\td__A;p__B;c__D',
                     'AlsoNotInSequences\\td__A;p__E',
                 ].join('\\n') + '\\n'
-                def fasta = File.createTempFile('resolvetaxonomy_extra', '.fasta')
+                def fasta = File.createTempFile('prepareinput_extra', '.fasta')
                 fasta.text = '>Kept\\nACGT\\n'
                 input[1] = params.unresolved_rank_pattern
-                input[0] = [ [ id:'resolvetaxonomy_test' ], file(tax.toString()), file(fasta.toString()) ]
+                input[0] = [ [ id:'prepareinput_test' ], file(tax.toString()), file(fasta.toString()) ]
                 """
             }
         }
@@ -620,7 +620,7 @@ nextflow_process {
         when {
             process {
                 """
-                def fasta = File.createTempFile('resolvetaxonomy_unannotated_embedded', '.fasta')
+                def fasta = File.createTempFile('prepareinput_unannotated_embedded', '.fasta')
                 fasta.text = [
                     '>Named d__A;p__B;c__C [locus_tag=abc]\\nACGT\\n',
                     '>Placeholders d__;p__;c__;o__;f__;g__;s__ [locus_tag=def]\\nACGT\\n',
@@ -628,7 +628,7 @@ nextflow_process {
                     '>Fine d__A;p__B;c__D\\nACGT\\n',
                 ].join()
                 input[1] = params.unresolved_rank_pattern
-                input[0] = [ [ id:'resolvetaxonomy_test' ], [], file(fasta.toString()) ]
+                input[0] = [ [ id:'prepareinput_test' ], [], file(fasta.toString()) ]
                 """
             }
         }
@@ -656,7 +656,7 @@ nextflow_process {
                 """
                 input[1] = params.unresolved_rank_pattern
                 input[0] = [
-                    [ id:'resolvetaxonomy_test' ],
+                    [ id:'prepareinput_test' ],
                     [],
                     file(params.pipelines_testdata_base_path + 'taxmarker/testdata/gapfilter_test.fasta', checkIfExists: true),
                 ]
@@ -671,6 +671,177 @@ nextflow_process {
 
     }
 
+    test("taxmarker - consistent names, one with punctuation") {
+
+        when {
+            process {
+                """
+                input[1] = params.unresolved_rank_pattern
+                input[0] = [
+                    [ id:'checkname_test' ],
+                    file(params.pipelines_testdata_base_path + 'taxmarker/testdata/checkname_test.tax', checkIfExists: true),
+                    file(params.pipelines_testdata_base_path + 'taxmarker/testdata/checkname_test.fasta', checkIfExists: true),
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def taxonomy  = path(process.out.taxonomy[0][1]).text
+            def alignment = path(process.out.sequences[0][1]).text
+
+            assertAll(
+                // The punctuation-bearing name is rewritten with underscores in both files
+                { assert taxonomy.contains('SeqB_1_') },
+                { assert alignment.contains('SeqB_1_') },
+                { assert !taxonomy.contains('(') && !taxonomy.contains(')') },
+                // '~' and '#' are rewritten too: tree tools such as RAxML-NG and EPA-ng can mangle them in leaf names.
+                { assert taxonomy.contains('SeqD_2') },
+                { assert alignment.contains('SeqD_2') },
+                { assert taxonomy.contains('SeqE_3') },
+                { assert alignment.contains('SeqE_3') },
+                { assert !taxonomy.contains('~') && !alignment.contains('~') },
+                { assert !taxonomy.contains('#') && !alignment.contains('#') },
+                { assert !alignment.contains('(') && !alignment.contains(')') },
+                // Untouched names pass through unchanged
+                { assert taxonomy.contains('SeqA') },
+                { assert alignment.contains('SeqC') },
+                { assert snapshot(taxonomy, alignment).match("rewritten") },
+                { assert process.out.versions }
+            )
+        }
+
+    }
+
+    test("taxmarker - a taxonomy row matches its sequence after rewriting") {
+
+        when {
+            process {
+                """
+                def tax = File.createTempFile('prepareinput_sanitised', '.tax')
+                tax.text = 'A_1\\td__A;p__B\\n'
+                def fasta = File.createTempFile('prepareinput_sanitised', '.fasta')
+                fasta.text = '>A~1\\nACGT\\n'
+                input[1] = params.unresolved_rank_pattern
+                input[0] = [ [ id:'prepareinput_test' ], file(tax.toString()), file(fasta.toString()) ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def taxonomy = path(process.out.taxonomy[0][1]).readLines()
+            def ids = path(process.out.sequences[0][1]).readLines().findAll { it.startsWith('>') }
+
+            assertAll(
+                // Names are compared as rewritten, so the row is neither ignored nor missing.
+                { assert taxonomy == ['A_1\td__A;p__B'] },
+                { assert ids == ['>A_1'] },
+                { assert path(process.out.warnings[0][1]).text.trim().isEmpty() },
+            )
+        }
+
+    }
+
+    test("taxmarker - PHYLIP input is written as FASTA") {
+
+        when {
+            process {
+                """
+                def tax = File.createTempFile('prepareinput_phylip', '.tax')
+                tax.text = 'SeqA\\td__A;p__B\\nSeqB\\td__A;p__C\\n'
+                def phylip = File.createTempFile('prepareinput_phylip', '.phy')
+                phylip.text = ' 2 10\\nSeqA      ACGT?~~-xu\\nSeqB      MKLV?~~-WY\\n'
+                input[1] = params.unresolved_rank_pattern
+                input[0] = [ [ id:'prepareinput_test' ], file(tax.toString()), file(phylip.toString()) ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def sequences = path(process.out.sequences[0][1])
+
+            assertAll(
+                { assert sequences.toString().endsWith('.prepared.fasta') },
+                // As EMBOSS seqret wrote it: '~' gaps become '-', and '?' becomes N in nucleotide and X in protein sequences.
+                { assert sequences.text == '>SeqA\nACGTN---nu\n>SeqB\nMKLVX---WY\n' },
+            )
+        }
+
+    }
+
+    test("taxmarker - name missing from taxonomy fails") {
+
+        when {
+            process {
+                """
+                input[1] = params.unresolved_rank_pattern
+                input[0] = [
+                    [ id:'checkname_test' ],
+                    file(params.pipelines_testdata_base_path + 'taxmarker/testdata/checkname_test_missing.tax', checkIfExists: true),
+                    file(params.pipelines_testdata_base_path + 'taxmarker/testdata/checkname_test.fasta', checkIfExists: true),
+                ]
+                """
+            }
+        }
+
+        then {
+            assert !process.success
+            assert process.stdout.toString().contains('SeqC') || process.stderr.toString().contains('SeqC')
+        }
+
+    }
+
+    test("taxmarker - a taxonomy row does not match a sequence whose rewritten name differs") {
+
+        when {
+            process {
+                """
+                input[1] = params.unresolved_rank_pattern
+                input[0] = [
+                    [ id:'checkname_test' ],
+                    file(params.pipelines_testdata_base_path + 'taxmarker/testdata/checkname_test_extra.tax', checkIfExists: true),
+                    file(params.pipelines_testdata_base_path + 'taxmarker/testdata/checkname_test.fasta', checkIfExists: true),
+                ]
+                """
+            }
+        }
+
+        then {
+            // The SeqD row is ignored, so SeqD~2 has no taxonomy.
+            assert !process.success
+            assert (process.stdout + process.stderr).join('\n').contains('Names in alignment but not in taxonomy: SeqD_2, SeqE_3')
+        }
+
+    }
+
+    test("taxmarker - names colliding after rewrite fails") {
+
+        when {
+            process {
+                """
+                input[1] = params.unresolved_rank_pattern
+                input[0] = [
+                    [ id:'checkname_test' ],
+                    file(params.pipelines_testdata_base_path + 'taxmarker/testdata/checkname_test_collision.tax', checkIfExists: true),
+                    file(params.pipelines_testdata_base_path + 'taxmarker/testdata/checkname_test_collision.fasta', checkIfExists: true),
+                ]
+                """
+            }
+        }
+
+        then {
+            assert !process.success
+            assert process.stdout.toString().contains('Foo_A') || process.stderr.toString().contains('Foo_A')
+        }
+
+    }
+
     test("taxmarker - embedded taxonomy - stub") {
 
         options "-stub"
@@ -680,7 +851,7 @@ nextflow_process {
                 """
                 input[1] = params.unresolved_rank_pattern
                 input[0] = [
-                    [ id:'resolvetaxonomy_test' ],
+                    [ id:'prepareinput_test' ],
                     [],
                     file(params.pipelines_testdata_base_path + 'taxmarker/testdata/resolvetaxonomy_test_embedded.fasta', checkIfExists: true),
                 ]

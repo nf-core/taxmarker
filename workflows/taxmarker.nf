@@ -8,11 +8,9 @@ include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { methodsDescriptionText } from '../subworkflows/local/utils_nfcore_taxmarker_pipeline'
-include { RESOLVETAXONOMY        } from '../modules/local/resolvetaxonomy/main'
+include { PREPAREINPUT           } from '../modules/local/prepareinput/main'
 include { GTDBWEIGHTTRANSLATE    } from '../modules/local/gtdbweighttranslate/main'
 include { SEQKIT_GREP            } from '../modules/nf-core/seqkit/grep/main'
-include { CHECKNAMECONSISTENCY   } from '../modules/local/checknameconsistency/main'
-include { EMBOSS_SEQRET          } from '../modules/nf-core/emboss/seqret/main'
 include { WEIGHTED_CLUSTERING    } from '../subworkflows/local/weighted_clustering'
 include { ENSURE_ALIGNED         } from '../subworkflows/local/ensure_aligned'
 include { GAPFILTER              } from '../modules/local/gapfilter/main'
@@ -109,52 +107,41 @@ workflow TAXMARKER {
     }
 
     //
-    // MODULE: RESOLVETAXONOMY
+    // MODULE: PREPAREINPUT
     //
     // Resolve taxonomy from an explicit --taxonomy file if given; otherwise derive it
     // from --sequences record headers instead (GTDB-style: >id taxonomy;string), no
-    // separate mode-switch param needed. Headers are always stripped down to a bare
-    // id either way. If both a file and embedded header text are present, the file
-    // wins -- warned about, not silently ignored.
+    // separate mode-switch param needed. If both a file and embedded header text are
+    // present, the file wins -- warned about, not silently ignored. Then rewrite
+    // characters difficult for downstream tools (e.g. parens) in both, check that the
+    // rewritten names agree, and write the sequences as FASTA with headers stripped
+    // down to a bare id, the one format ENSURE_ALIGNED inspects. A process, so a large
+    // input doesn't inflate the head job.
     //
-    RESOLVETAXONOMY(
+    PREPAREINPUT(
         // '' (no taxonomy given, see PIPELINE_INITIALISATION) becomes [] here, right
-        // at the input tuple RESOLVETAXONOMY itself receives -- the literal empty
+        // at the input tuple PREPAREINPUT itself receives -- the literal empty
         // list Nextflow recognises as "optional path input, absent" when it's one
         // element of a freshly-built tuple, as opposed to a channel item in its own
         // right (which .combine() would silently flatten away).
         ch_sequences_for_resolve.combine(ch_taxonomy).map { meta, seq, tax -> [ meta, tax ?: [], seq ] },
         unresolved_rank_pattern ?: ''
     )
-    RESOLVETAXONOMY.out.warnings.subscribe { _meta, warnings_file ->
+    PREPAREINPUT.out.warnings.subscribe { _meta, warnings_file ->
         def text = warnings_file.text.trim()
         if (text) {
             log.warn(text)
         }
     }
-
-    //
-    // MODULE: Check that taxonomy and sequences name the same records and rewrite
-    // characters difficult for downstream tools (e.g. parens) in both. A process, so
-    // a large input doesn't inflate the head job.
-    //
-    CHECKNAMECONSISTENCY(RESOLVETAXONOMY.out.taxonomy.join(RESOLVETAXONOMY.out.sequences))
-    def ch_taxonomy_checked = CHECKNAMECONSISTENCY.out.checked.map { meta, tax, _seq -> [ meta, tax ] }
-
-    //
-    // MODULE: Normalise the sequences to FASTA once, here: ENSURE_ALIGNED inspects a
-    // single canonical format.
-    //
-    EMBOSS_SEQRET(CHECKNAMECONSISTENCY.out.checked.map { meta, _tax, seq -> [ meta, seq ] }, 'fasta')
-    def ch_checked = ch_taxonomy_checked.join(EMBOSS_SEQRET.out.outseq)
+    def ch_checked = PREPAREINPUT.out.taxonomy.join(PREPAREINPUT.out.sequences)
 
     //
     // MODULE: GTDBWEIGHTTRANSLATE (optional, --upstream 'GTDB' to enable)
     //
     // Translates GTDB genome metadata into the generic --sequence_weights table
     // WEIGHTED_CLUSTERING consumes below. Runs on the
-    // pristine, pre-RESOLVETAXONOMY sequences: it needs both the GTDB accession
-    // (before CHECKNAMECONSISTENCY sanitises '~' away) and each record's own header
+    // pristine, pre-PREPAREINPUT sequences: it needs both the GTDB accession
+    // (before PREPAREINPUT sanitises '~' away) and each record's own header
     // metadata (e.g. [contig_len=...]), neither of which survive past this point.
     //
     // Every branch below wraps its value in a 1-element list -- see WEIGHTED_CLUSTERING's

@@ -7,7 +7,7 @@ description: |
   naming convention (`<accession>~<contig>`, e.g. `RS_GCF_002194975.1~NZ_NHWV01000143.1`)
   and have a matching row in the given metadata get an entry; everything else is left out,
   defaulting to weight 1 downstream. Runs on the pristine --sequences file, before
-  RESOLVETAXONOMY strips header text, since it needs both the accession (before CHECKNAMECONSISTENCY
+  PREPAREINPUT strips header text, since it needs both the accession (before PREPAREINPUT
   sanitises `~` away) and each record's own `[contig_len=...]` annotation.
 
   weight = category_term + quality_score + type_material_term + contig_len_term + mismatch_penalty
@@ -45,7 +45,7 @@ input:
           id:'sample1' ]`
     - sequences:
         type: file
-        description: The pristine --sequences file, before RESOLVETAXONOMY strips header text.
+        description: The pristine --sequences file, before PREPAREINPUT strips header text.
         pattern: "*.{fa,fasta,fna}"
   - - bac120_metadata:
         type: file

@@ -45,7 +45,7 @@ workflow WEIGHTED_CLUSTERING {
     // ch_sequence_weights' items are wrapped in an outer 1-element list: .combine()
     // would otherwise splice a bare [] payload's own elements in (zero of them),
     // desyncing this tuple's cardinality instead of giving it one empty-list slot
-    // (same pitfall as RESOLVETAXONOMY's optional taxonomy). combine() unwraps the
+    // (same pitfall as PREPAREINPUT's optional taxonomy). combine() unwraps the
     // outer list back to the plain value (path or []).
     WEIGHTFILTER(
         ch_input

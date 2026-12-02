@@ -34,7 +34,7 @@ input:
         pattern: "*"
     - taxonomy:
         type: file
-        description: Declared taxonomy of every sequence (seq_name<TAB>rank1;rank2;...), names as rewritten by CHECKNAMECONSISTENCY.
+        description: Declared taxonomy of every sequence (seq_name<TAB>rank1;rank2;...), names as rewritten by PREPAREINPUT.
         pattern: "*.{tax,tsv}"
     - selection:
         type: file
