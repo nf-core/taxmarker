@@ -43,7 +43,7 @@ nextflow_process {
                     meta,
                     file(params.modules_testdata_base_path + 'delete_me/sativaepang/sativaepang_tiny.refjson', checkIfExists: true),
                     file(params.modules_testdata_base_path + 'delete_me/sativaepang/sativaepang_tiny.model', checkIfExists: true),
-                    dir
+                    [ dir ]
                 ] }
                 """
             }
@@ -91,7 +91,7 @@ nextflow_process {
                     meta,
                     file(params.modules_testdata_base_path + 'delete_me/sativaepang/gtdb_archaea_16s.refjson', checkIfExists: true),
                     file(params.modules_testdata_base_path + 'delete_me/sativaepang/gtdb_archaea_16s.model', checkIfExists: true),
-                    dir
+                    [ dir ]
                 ] }
                 """
             }
@@ -101,6 +101,73 @@ nextflow_process {
             // This dataset carries a deliberate positive control: DupHaloA/DupSulfoA, a
             // swapped-label pair (see the test-datasets README). A real mislabel-detection
             // assertion, not just "the process completed".
+            def mis = path(process.out.mis[0][1]).text
+            assert process.success
+            assertAll(
+                { assert mis.contains("DupHaloA") },
+                { assert mis.contains("DupSulfoA") },
+                { assert snapshot(sanitizeOutput(process.out)).match() }
+            )
+        }
+    }
+
+    test("gtdb archaea 16S, folds split over two jobs") {
+
+        setup {
+            run("SATIVAEPANG_LOOTASKS") {
+                script "../../lootasks/main.nf"
+                process {
+                    """
+                    input[0] = [
+                        [ id:'test' ],
+                        file(params.modules_testdata_base_path + 'delete_me/sativaepang/gtdb_archaea_16s.refjson', checkIfExists: true),
+                        file(params.modules_testdata_base_path + 'delete_me/sativaepang/gtdb_archaea_16s.model', checkIfExists: true)
+                    ]
+                    """
+                }
+            }
+            run("SATIVAEPANG_LOOPLACE") {
+                script "../../looplace/main.nf"
+                process {
+                    """
+                    input[0] = SATIVAEPANG_LOOTASKS.out.taskdir
+                    """
+                }
+            }
+        }
+
+        when {
+            process {
+                """
+                // Shards as looplace leaves them with -folds: every shard has a directory
+                // for every fold, and only the folds it placed hold a placement. The odd
+                // folds' shard comes first, so the order the shards arrive in is covered too.
+                def shard = { src, String name, int parity ->
+                    def dst = java.nio.file.Files.createTempDirectory(name).resolve(src.name)
+                    java.nio.file.Files.walk(src).each { p ->
+                        def target = dst.resolve(src.relativize(p).toString())
+                        def fold = p.parent.name ==~ /fold_[0-9]+/ ? (p.parent.name - 'fold_') as Integer : null
+                        if (java.nio.file.Files.isDirectory(p)) {
+                            java.nio.file.Files.createDirectories(target)
+                        } else if (fold == null || fold % 2 == parity) {
+                            java.nio.file.Files.copy(p, target)
+                        }
+                    }
+                    dst
+                }
+                input[0] = SATIVAEPANG_LOOPLACE.out.taskdir.map { meta, dir -> [
+                    meta,
+                    file(params.modules_testdata_base_path + 'delete_me/sativaepang/gtdb_archaea_16s.refjson', checkIfExists: true),
+                    file(params.modules_testdata_base_path + 'delete_me/sativaepang/gtdb_archaea_16s.model', checkIfExists: true),
+                    [ shard.call(dir, 'odd', 1), shard.call(dir, 'even', 0) ]
+                ] }
+                """
+            }
+        }
+
+        then {
+            // The .mis md5 must equal the gtdb archaea 16S snapshot above: splitting the
+            // folds cannot change what is scored.
             def mis = path(process.out.mis[0][1]).text
             assert process.success
             assertAll(
@@ -145,7 +212,7 @@ nextflow_process {
                     meta,
                     file(params.modules_testdata_base_path + 'delete_me/sativaepang/sativaepang_tiny.refjson', checkIfExists: true),
                     file(params.modules_testdata_base_path + 'delete_me/sativaepang/sativaepang_tiny.model', checkIfExists: true),
-                    dir
+                    [ dir ]
                 ] }
                 """
             }

@@ -25,6 +25,32 @@
             "nextflow": "26.04.4"
         }
     },
+    "gtdb archaea 16S, folds split over two jobs": {
+        "content": [
+            {
+                "mis": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.mis:md5,a85621a1bf411bf16d86dea918807540"
+                    ]
+                ],
+                "versions_sativaepang": [
+                    [
+                        "SATIVAEPANG_LOOSCORE",
+                        "sativaepang",
+                        "0.10.3"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-02T15:09:50.884854",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    },
     "gtdb archaea 16S": {
         "content": [
             {

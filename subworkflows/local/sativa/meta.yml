@@ -18,7 +18,6 @@ components:
   - sativaepang/reference
   - sativaepang/lootasks
   - sativaepang/looplace
-  - sativaepang/mergefolds
   - sativaepang/looscore
   - sativaepang/misreport
 input:

@@ -1,5 +1,5 @@
 name: "sativaepang_looscore"
-description: Read the placed leave-one-out folds and report mislabelled sequences via -stage loo-score
+description: Merge the placed leave-one-out folds of every placement job and report mislabelled sequences via -stage loo-score
 keywords:
   - phylogenetics
   - taxonomy
@@ -33,11 +33,12 @@ input:
           rather than under GTR+G.
         pattern: "*.model"
         ontologies: []
-    - taskdir:
+    - taskdirs:
         type: directory
         description: |
-          The `*.l1o_tasks` directory produced by `sativaepang/looplace`, with a jplace
-          in every fold subdirectory.
+          One or more `*.l1o_tasks` directories from `sativaepang/looplace`, each
+          holding the folds that one job was given via `-folds`. Every fold appears
+          placed in exactly one of them, and they are merged before scoring.
         pattern: "*.l1o_tasks"
 output:
   mis:
