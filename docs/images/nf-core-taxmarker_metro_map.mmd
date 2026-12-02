@@ -42,9 +42,7 @@
 %%metro grid: export | 1,1
 %%metro grid: report | 2,1
 
-%%metro process: resolvetaxonomy | RESOLVETAXONOMY
-%%metro process: checkname | CHECKNAMECONSISTENCY
-%%metro process: emboss | EMBOSS_SEQRET
+%%metro process: prepareinput | PREPAREINPUT
 %%metro process: gtdbweight | GTDBWEIGHTTRANSLATE
 %%metro process: weightedclustering | WEIGHTED_CLUSTERING:.*
 %%metro process: checkaligned | ENSURE_ALIGNED:CHECKALIGNED
@@ -72,15 +70,12 @@ graph LR
     subgraph resolve [Input resolution]
         seq_in[ ]
         tax_in[ ]
-        resolvetaxonomy[RESOLVETAXONOMY]
-        checkname[CHECKNAMECONSISTENCY]
-        seq_in -->|main| resolvetaxonomy
-        tax_in -->|main| resolvetaxonomy
-        resolvetaxonomy -->|main| checkname
+        prepareinput[PREPAREINPUT]
+        seq_in -->|main| prepareinput
+        tax_in -->|main| prepareinput
     end
 
     subgraph align [Alignment]
-        emboss[EMBOSS_SEQRET]
         gtdb_metadata_in[ ]
         gtdbweight[GTDBWEIGHTTRANSLATE]
         weightedclustering[WEIGHTED_CLUSTERING]
@@ -92,7 +87,6 @@ graph LR
         mislabels_raxtax_out[ ]
         gtdb_metadata_in -->|gtdb| gtdbweight
         gtdbweight -->|gtdb| weightedclustering
-        emboss -->|main| weightedclustering
         weightedclustering -->|main| raxtax
         raxtax -->|main| checkaligned
         raxtax -->|raxtax_flagged| mislabels_raxtax_out
@@ -151,7 +145,7 @@ graph LR
         multiqc -->|main| report_out
     end
 
-    checkname -->|main| emboss
+    prepareinput -->|main| weightedclustering
     checkaligned -->|main| gapfilter
     hmmalign -->|unaligned| profilecover
     mafft -->|unaligned| gapfilter

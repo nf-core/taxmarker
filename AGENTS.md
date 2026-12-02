@@ -61,14 +61,13 @@ main.nf
               ├── SEQKIT_GREP           (modules/nf-core/seqkit/grep/) -- optional, --seqgrep
               │     to enable; keeps only the --sequences records whose header matches, before
               │     anything else runs
-              ├── RESOLVETAXONOMY       (modules/local/resolvetaxonomy/) -- from --taxonomy,
-              │     or derived from --sequences record headers if omitted (GTDB-style)
-              ├── CHECKNAMECONSISTENCY  (modules/local/checknameconsistency/) -- validates
-              │     taxonomy/sequences names match, rewrites problematic characters
-              ├── EMBOSS_SEQRET         (modules/nf-core/emboss/seqret/) -- normalises to FASTA
+              ├── PREPAREINPUT          (modules/local/prepareinput/) -- taxonomy from --taxonomy,
+              │     or derived from --sequences record headers if omitted (GTDB-style);
+              │     rewrites problematic characters, validates taxonomy/sequences names
+              │     match, writes FASTA
               ├── GTDBWEIGHTTRANSLATE   (modules/local/gtdbweighttranslate/) -- optional,
               │     --upstream 'GTDB' to enable; computes --sequence_weights automatically
-              │     from GTDB genome metadata, runs on the pristine pre-RESOLVETAXONOMY
+              │     from GTDB genome metadata, runs on the pristine pre-PREPAREINPUT
               │     sequences (needs the raw accession/header, not yet sanitised/stripped)
               ├── WEIGHTED_CLUSTERING   (subworkflows/local/weighted_clustering/) -- optional,
               │     --skip_clustering to disable; reduce the input to one representative per
@@ -108,8 +107,8 @@ filters still run as configured. See `README.md` for the full parameter list.
 ### Key conventions
 
 - **Module arguments**: Pass extra CLI flags to tools via `ext.args` in `conf/modules.config`, not in the module itself.
-- **Output paths**: Default publish rule in `conf/modules.config` derives directory from the process name (e.g., `RESOLVETAXONOMY` → `outdir/resolvetaxonomy/`). Override per-process with a `publishDir` block.
-- **Input**: No samplesheet -- `--sequences` (phylip/clustal/fasta, aligned or not) and an optional `--taxonomy` (TSV; derived from `--sequences` headers if omitted, GTDB-style). Validated implicitly by `RESOLVETAXONOMY`/`CHECKNAMECONSISTENCY`, not a JSON schema file.
+- **Output paths**: Default publish rule in `conf/modules.config` derives directory from the process name (e.g., `PREPAREINPUT` → `outdir/prepareinput/`). Override per-process with a `publishDir` block.
+- **Input**: No samplesheet -- `--sequences` (phylip/clustal/fasta, aligned or not) and an optional `--taxonomy` (TSV; derived from `--sequences` headers if omitted, GTDB-style). Validated implicitly by `PREPAREINPUT`, not a JSON schema file.
 - **Params flow in as values**: `main.nf` passes `params.*` into `workflows/taxmarker.nf` through `take:`, and nothing below reads `params.*` directly.
   The one exception is `conf/modules.config`, which reads tool-tuning params for `ext.args`.
 - **Meta**: modules and subworkflows return their input meta unchanged. The workflow joins channels on it with `.join()`, so a module that changed it would make items disappear without an error.
