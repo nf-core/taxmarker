@@ -74,18 +74,6 @@ output:
         Run statistics: sequences scored, threshold, putative mislabels.
         Structure: [ val(meta), path(txt) ]
       pattern: "*.summary.txt"
-  - tree:
-      type: file
-      description: |
-        The reference phylogeny built for the placement, for reuse.
-        Structure: [ val(meta), path(tree) ]
-      pattern: "*.raxml.bestTree"
-  - model:
-      type: file
-      description: |
-        RAxML-NG model matching tree, for reuse.
-        Structure: [ val(meta), path(model) ]
-      pattern: "*.raxml.bestModel"
 authors:
   - "@erikrikarddaniel"
   - "@Aaramis"

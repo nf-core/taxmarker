@@ -72,9 +72,6 @@ workflow SATIVA {
         divided_tree_search
     )
 
-    def ch_tree  = TAXONOMY2PHYLOGENY.out.tree
-    def ch_model = TAXONOMY2PHYLOGENY.out.model
-
     // ── Phase 2: sativa-epang reference + leave-one-out scatter ────────────────
     //
     // Hand the RAxML-NG tree+model to sativa-epang via -reftree/-refmodel, skipping
@@ -82,8 +79,8 @@ workflow SATIVA {
     // positionally), since -reftree/-refmodel carry no meta of their own.
     def ch_reference_input = ch_input
         .map { meta, taxonomy, alignment -> [ meta, alignment, taxonomy, taxcode ] }
-        .join(ch_tree)
-        .join(ch_model)
+        .join(TAXONOMY2PHYLOGENY.out.tree)
+        .join(TAXONOMY2PHYLOGENY.out.model)
     // ch_reference_input: [ meta, alignment, taxonomy, taxcode, reftree, refmodel ]
 
     SATIVAEPANG_REFERENCE(
@@ -159,6 +156,4 @@ workflow SATIVA {
     emit:
     mislabels = SATIVAEPANG_MISREPORT.out.mislabels // [ meta, tsv ]  putative mislabels, ranked
     summary   = SATIVAEPANG_MISREPORT.out.summary   // [ meta, txt ]  run statistics
-    tree      = ch_tree                            // [ meta, nwk ]  reference tree (cache for reuse)
-    model     = ch_model                           // [ meta, txt ]  RAxML-NG model  (cache for reuse)
 }
