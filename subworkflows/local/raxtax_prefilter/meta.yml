@@ -17,31 +17,19 @@ components:
   - raxtax
   - raxtaxfilter
 input:
-  - ch_taxonomy:
+  - ch_input:
       type: file
       description: |
-        Declared taxonomy labels
-        Structure: path(taxonomy.tsv), seq_name<TAB>rank1;rank2;...
-      pattern: "*.{tax,tsv}"
-  - ch_sequences:
-      type: file
-      description: |
-        Labeled sequences, aligned or not
-        Structure: path(sequences), FASTA, Clustal or PHYLIP (auto-detected)
-      pattern: "*"
+        Declared taxonomy labels (seq_name<TAB>rank1;rank2;...) and the labeled
+        sequences they name, in FASTA
+        Structure: [ val(meta), path(taxonomy), path(sequences) ]
 output:
-  - taxonomy:
+  - kept:
       type: file
       description: |
-        Declared taxonomy for sequences NOT flagged by raxtax
-        Structure: path(taxonomy.tsv)
-      pattern: "*.filtered.tax"
-  - sequences:
-      type: file
-      description: |
-        Sequences (FASTA) subset to those NOT flagged by raxtax
-        Structure: path(sequences.fasta)
-      pattern: "*.filtered.fasta"
+        Declared taxonomy and sequences (FASTA), subset to those NOT flagged by raxtax
+        Structure: [ val(meta), path(taxonomy), path(sequences) ]
+      pattern: "*.filtered.{tax,fasta}"
   - mislabels:
       type: file
       description: |

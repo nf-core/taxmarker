@@ -102,10 +102,11 @@ workflow TAXMARKER {
     // Keep only matching --sequences records before anything else runs, e.g. to
     // restrict a combined multi-taxon reference set to the records wanted.
     //
-    def ch_sequences_for_resolve = ch_sequences
+    // The one meta every step carries; publish names and task hashes depend on it.
+    def ch_sequences_for_resolve = ch_sequences.map { seq -> [ [ id: 'user-alignment' ], seq ] }
     if (seqgrep) {
-        SEQKIT_GREP(ch_sequences.map { [ [ id: 'user-alignment' ], it ] }, [], '')
-        ch_sequences_for_resolve = SEQKIT_GREP.out.filter.map { _meta, fasta -> fasta }
+        SEQKIT_GREP(ch_sequences_for_resolve, [], '')
+        ch_sequences_for_resolve = SEQKIT_GREP.out.filter
     }
 
     //
@@ -123,7 +124,7 @@ workflow TAXMARKER {
         // list Nextflow recognises as "optional path input, absent" when it's one
         // element of a freshly-built tuple, as opposed to a channel item in its own
         // right (which .combine() would silently flatten away).
-        ch_taxonomy.combine(ch_sequences_for_resolve).map { tax, seq -> [ [ id: 'user-alignment' ], tax ?: [], seq ] },
+        ch_sequences_for_resolve.combine(ch_taxonomy).map { meta, seq, tax -> [ meta, tax ?: [], seq ] },
         unresolved_rank_pattern ?: ''
     )
     RESOLVETAXONOMY.out.warnings.subscribe { _meta, warnings_file ->
@@ -132,26 +133,21 @@ workflow TAXMARKER {
             log.warn(text)
         }
     }
-    def ch_taxonomy_resolved  = RESOLVETAXONOMY.out.taxonomy.map  { _meta, tax -> tax }
-    def ch_sequences_resolved = RESOLVETAXONOMY.out.sequences.map { _meta, seq -> seq }
 
     //
     // MODULE: Check that taxonomy and sequences name the same records and rewrite
     // characters difficult for downstream tools (e.g. parens) in both. A process, so
     // a large input doesn't inflate the head job.
     //
-    CHECKNAMECONSISTENCY(
-        ch_taxonomy_resolved.combine(ch_sequences_resolved).map { tax, seq -> [ [ id: 'user-alignment' ], tax, seq ] }
-    )
-    def ch_taxonomy_checked  = CHECKNAMECONSISTENCY.out.checked.map { _meta, tax, _seq -> tax }
-    def ch_sequences_checked = CHECKNAMECONSISTENCY.out.checked.map { _meta, _tax, seq -> seq }
+    CHECKNAMECONSISTENCY(RESOLVETAXONOMY.out.taxonomy.join(RESOLVETAXONOMY.out.sequences))
+    def ch_taxonomy_checked = CHECKNAMECONSISTENCY.out.checked.map { meta, tax, _seq -> [ meta, tax ] }
 
     //
     // MODULE: Normalise the sequences to FASTA once, here: ENSURE_ALIGNED inspects a
     // single canonical format.
     //
-    EMBOSS_SEQRET(ch_sequences_checked.map { [ [ id: 'user-alignment' ], it ] }, 'fasta')
-    def ch_sequences_fasta = EMBOSS_SEQRET.out.outseq.map { _meta, seq -> seq }
+    EMBOSS_SEQRET(CHECKNAMECONSISTENCY.out.checked.map { meta, _tax, seq -> [ meta, seq ] }, 'fasta')
+    def ch_checked = ch_taxonomy_checked.join(EMBOSS_SEQRET.out.outseq)
 
     //
     // MODULE: GTDBWEIGHTTRANSLATE (optional, --upstream 'GTDB' to enable)
@@ -176,7 +172,7 @@ workflow TAXMARKER {
             ch_sequence_weights = channel.value([ file(sequence_weights, checkIfExists: true) ])
         } else {
             GTDBWEIGHTTRANSLATE(
-                ch_sequences_for_resolve.map { [ [ id: 'user-alignment' ], it ] },
+                ch_sequences_for_resolve,
                 gtdb_bac120_metadata ? file(gtdb_bac120_metadata, checkIfExists: true) : [],
                 gtdb_ar53_metadata   ? file(gtdb_ar53_metadata, checkIfExists: true)   : []
             )
@@ -193,19 +189,16 @@ workflow TAXMARKER {
     // raxtax, alignment and placement all see it.
     // --cluster_identity reaches VSEARCH_CLUSTER through ext.args in conf/modules.config.
     //
-    def ch_taxonomy_clustered
-    def ch_sequences_clustered
+    def ch_clustered
     def ch_selection
     def run_clustering = !skip_clustering
     if (run_clustering) {
-        WEIGHTED_CLUSTERING(ch_taxonomy_checked, ch_sequences_fasta, ch_sequence_weights, min_weight)
-        ch_taxonomy_clustered  = WEIGHTED_CLUSTERING.out.taxonomy
-        ch_sequences_clustered = WEIGHTED_CLUSTERING.out.sequences
-        ch_selection           = WEIGHTED_CLUSTERING.out.selection
+        WEIGHTED_CLUSTERING(ch_checked, ch_sequence_weights, min_weight)
+        ch_clustered = WEIGHTED_CLUSTERING.out.representatives
+        ch_selection = WEIGHTED_CLUSTERING.out.selection
     } else {
-        ch_taxonomy_clustered  = ch_taxonomy_checked
-        ch_sequences_clustered = ch_sequences_fasta
-        ch_selection           = channel.of([[]])
+        ch_clustered = ch_checked
+        ch_selection = ch_checked.map { meta, _tax, _seq -> [ meta, [] ] }
     }
 
     //
@@ -217,19 +210,16 @@ workflow TAXMARKER {
     // entirely instead of only skipping placement. They never reach SWF_SATIVA --
     // they're reported directly via ch_raxtax_mislabels instead.
     //
-    def ch_taxonomy_for_alignment
-    def ch_sequences_for_alignment
+    def ch_for_alignment
     def ch_raxtax_mislabels
     def run_raxtax = !skip_raxtax
     if (run_raxtax) {
-        RAXTAX_PREFILTER(ch_taxonomy_clustered, ch_sequences_clustered)
-        ch_taxonomy_for_alignment  = RAXTAX_PREFILTER.out.taxonomy
-        ch_sequences_for_alignment = RAXTAX_PREFILTER.out.sequences
-        ch_raxtax_mislabels        = RAXTAX_PREFILTER.out.mislabels
+        RAXTAX_PREFILTER(ch_clustered)
+        ch_for_alignment    = RAXTAX_PREFILTER.out.kept
+        ch_raxtax_mislabels = RAXTAX_PREFILTER.out.mislabels
     } else {
-        ch_taxonomy_for_alignment  = ch_taxonomy_clustered
-        ch_sequences_for_alignment = ch_sequences_clustered
-        ch_raxtax_mislabels        = channel.empty()
+        ch_for_alignment    = ch_clustered
+        ch_raxtax_mislabels = channel.empty()
     }
 
     //
@@ -241,7 +231,11 @@ workflow TAXMARKER {
     // before continuing. Only past this
     // point is the data actually guaranteed to be an alignment.
     //
-    ENSURE_ALIGNED(ch_sequences_for_alignment, hmm, hmm_name, align_chunk_size)
+    ENSURE_ALIGNED(ch_for_alignment.map { meta, _tax, seq -> [ meta, seq ] }, hmm, hmm_name, align_chunk_size)
+    // Only the branch that ran has an alignment to join to.
+    def ch_taxonomy_for_alignment = ch_for_alignment.map { meta, tax, _seq -> [ meta, tax ] }
+    def ch_aligned_native   = ch_taxonomy_for_alignment.join(ENSURE_ALIGNED.out.alignment_native)
+    def ch_aligned_from_hmm = ch_taxonomy_for_alignment.join(ENSURE_ALIGNED.out.alignment_from_hmm)
 
     //
     // MODULE: GAPFILTER + PROFILECOVER (each optional, own skip flag)
@@ -253,44 +247,29 @@ workflow TAXMARKER {
     // already-aligned and MAFFT-aligned input, PROFILECOVER (--min_profile_cover) for hmmalign-
     // derived input, already masked down to the HMM's match-state columns.
     //
-    def ch_taxonomy_gapfiltered
-    def ch_alignment_gapfiltered
+    def ch_gapfiltered
     def run_gapfilter = !skip_gapfilter
     if (run_gapfilter) {
-        GAPFILTER(
-            ch_taxonomy_for_alignment.combine(ENSURE_ALIGNED.out.alignment_native).map { tax, aln -> [ [ id: 'user-alignment' ], tax, aln ] }
-        )
-        ch_taxonomy_gapfiltered  = GAPFILTER.out.taxonomy.map { _meta, tax -> tax }
-        ch_alignment_gapfiltered = GAPFILTER.out.alignment.map { _meta, aln -> aln }
+        GAPFILTER(ch_aligned_native)
+        ch_gapfiltered = GAPFILTER.out.taxonomy.join(GAPFILTER.out.alignment)
     } else {
-        // Gate on the alignment channel so the taxonomy has as many items as the
-        // alignment: an ungated one would pair with the other branch's alignment
-        // after the .mix() below.
-        ch_alignment_gapfiltered = ENSURE_ALIGNED.out.alignment_native
-        ch_taxonomy_gapfiltered  = ch_taxonomy_for_alignment.combine(ch_alignment_gapfiltered).map { tax, _aln -> tax }
+        ch_gapfiltered = ch_aligned_native
     }
 
-    def ch_taxonomy_covfiltered
-    def ch_alignment_covfiltered
+    def ch_covfiltered
     def run_profile_cover = !skip_profile_cover
     if (run_profile_cover) {
-        PROFILECOVER(
-            ch_taxonomy_for_alignment.combine(ENSURE_ALIGNED.out.alignment_from_hmm).map { tax, aln -> [ [ id: 'user-alignment' ], tax, aln ] }
-        )
-        ch_taxonomy_covfiltered  = PROFILECOVER.out.taxonomy.map { _meta, tax -> tax }
-        ch_alignment_covfiltered = PROFILECOVER.out.alignment.map { _meta, aln -> aln }
+        PROFILECOVER(ch_aligned_from_hmm)
+        ch_covfiltered = PROFILECOVER.out.taxonomy.join(PROFILECOVER.out.alignment)
     } else {
-        // Same gating as for GAPFILTER above.
-        ch_alignment_covfiltered = ENSURE_ALIGNED.out.alignment_from_hmm
-        ch_taxonomy_covfiltered  = ch_taxonomy_for_alignment.combine(ch_alignment_covfiltered).map { tax, _aln -> tax }
+        ch_covfiltered = ch_aligned_from_hmm
     }
 
     // Exactly one of ENSURE_ALIGNED's two branches ever has content for a given run
     // (CHECKALIGNED classifies the whole input as aligned-or-not, never a mix), so
     // .mix() here just recombines whichever branch actually ran with the other's
     // always-empty channel.
-    def ch_taxonomy_for_sativa  = ch_taxonomy_gapfiltered.mix(ch_taxonomy_covfiltered)
-    def ch_alignment_for_sativa = ch_alignment_gapfiltered.mix(ch_alignment_covfiltered)
+    def ch_for_sativa = ch_gapfiltered.mix(ch_covfiltered)
 
     //
     // SUBWORKFLOW: SATIVA (optional, skip_sativa to disable)
@@ -313,7 +292,7 @@ workflow TAXMARKER {
     def ch_sativa_mislabels
     def run_sativa = !skip_sativa
     if (run_sativa) {
-        SWF_SATIVA(ch_taxonomy_for_sativa, ch_alignment_for_sativa, taxcode, raxmlng_model, run_divided_tree_search, folds_per_job, [], [])
+        SWF_SATIVA(ch_for_sativa, taxcode, raxmlng_model, run_divided_tree_search, folds_per_job, [], [])
         ch_sativa_mislabels = SWF_SATIVA.out.mislabels
     } else {
         ch_sativa_mislabels = channel.empty()
@@ -335,11 +314,10 @@ workflow TAXMARKER {
     if (export_counts) {
         EXPORTREFERENCE(
             ch_sequences_for_resolve
-                .combine(ch_taxonomy_checked)
-                .combine(ch_selection)
-                .combine(ch_taxonomy_for_sativa)
-                .combine(ch_sativa_mislabels.map { _meta, tsv -> [ tsv ] }.ifEmpty([[]]))
-                .map { seqs, tax, selection, verified, mislabels -> [ [ id: 'user-alignment' ], seqs, tax, selection, verified, mislabels ] },
+                .join(ch_taxonomy_checked)
+                .join(ch_selection)
+                .join(ch_for_sativa.map { meta, tax, _aln -> [ meta, tax ] })
+                .combine(ch_sativa_mislabels.map { _meta, tsv -> [ tsv ] }.ifEmpty([[]])),
             export_counts,
             export_species_rank ?: ''
         )
@@ -359,10 +337,7 @@ workflow TAXMARKER {
     //
     if (run_reference) {
         KEEPNAMES(
-            ch_taxonomy_for_sativa
-                .combine(ch_alignment_for_sativa)
-                .combine(EXPORTREFERENCE.out.names.map { _meta, names -> [ names ].flatten().find { f -> f.name.endsWith('.n1.names.txt') } })
-                .map { tax, aln, names -> [ [ id: 'user-alignment' ], tax, aln, names ] }
+            ch_for_sativa.join(EXPORTREFERENCE.out.names.map { meta, names -> [ meta, [ names ].flatten().find { f -> f.name.endsWith('.n1.names.txt') } ] })
         )
         TAXONOMY2PHYLOGENY_REFERENCE(
             KEEPNAMES.out.taxonomy

@@ -14,7 +14,7 @@ nextflow_workflow {
         when {
             workflow {
                 """
-                input[0] = Channel.of(file(params.pipelines_testdata_base_path + 'taxmarker/testdata/sativa_loo_test.fasta', checkIfExists: true))
+                input[0] = Channel.of([ [ id:'test' ], file(params.pipelines_testdata_base_path + 'taxmarker/testdata/sativa_loo_test.fasta', checkIfExists: true) ])
                 input[1] = null
                 input[2] = null
                 input[3] = 10000
@@ -25,7 +25,7 @@ nextflow_workflow {
         then {
             assert workflow.success
 
-            def aligned = path(workflow.out.alignment_native[0]).text
+            def aligned = path(workflow.out.alignment_native[0][1]).text
 
             assertAll(
                 // Content preserved exactly -- no HMM step should have run at all.
@@ -43,7 +43,7 @@ nextflow_workflow {
         when {
             workflow {
                 """
-                input[0] = Channel.of(file(params.pipelines_testdata_base_path + 'taxmarker/testdata/checkaligned_test_unaligned.fasta', checkIfExists: true))
+                input[0] = Channel.of([ [ id:'test' ], file(params.pipelines_testdata_base_path + 'taxmarker/testdata/checkaligned_test_unaligned.fasta', checkIfExists: true) ])
                 input[1] = params.pipelines_testdata_base_path + 'taxmarker/testdata/barrnap_arc.hmm'
                 input[2] = '16S_rRNA'
                 input[3] = 10000
@@ -54,7 +54,7 @@ nextflow_workflow {
         then {
             assert workflow.success
 
-            def content = path(workflow.out.alignment_from_hmm[0]).text
+            def content = path(workflow.out.alignment_from_hmm[0][1]).text
             def seqLengths = content.split('>').findAll { it.trim() }.collect { entry ->
                 entry.readLines().drop(1).join('').trim().length()
             }
@@ -76,7 +76,7 @@ nextflow_workflow {
                 // proportion filter measures true profile coverage rather than
                 // being diluted by insert-column noise.
                 { assert seqLengths[0] == 1477 },
-                { assert path(workflow.out.alignment_from_hmm[0]).md5 == '3cd303f21b542cafeb9345a99e28bd8d' },
+                { assert path(workflow.out.alignment_from_hmm[0][1]).md5 == '3cd303f21b542cafeb9345a99e28bd8d' },
                 // Nothing went through the native branch.
                 { assert workflow.out.alignment_native.isEmpty() },
             )
@@ -89,7 +89,7 @@ nextflow_workflow {
         when {
             workflow {
                 """
-                input[0] = Channel.of(file(params.pipelines_testdata_base_path + 'taxmarker/testdata/checkaligned_test_unaligned.fasta', checkIfExists: true))
+                input[0] = Channel.of([ [ id:'test' ], file(params.pipelines_testdata_base_path + 'taxmarker/testdata/checkaligned_test_unaligned.fasta', checkIfExists: true) ])
                 input[1] = params.pipelines_testdata_base_path + 'taxmarker/testdata/barrnap_arc.hmm'
                 input[2] = '16S_rRNA'
                 input[3] = 1
@@ -100,7 +100,7 @@ nextflow_workflow {
         then {
             assert workflow.success
 
-            def aligned = path(workflow.out.alignment_from_hmm[0])
+            def aligned = path(workflow.out.alignment_from_hmm[0][1])
             def ids = aligned.readLines().findAll { it.startsWith('>') }
 
             assertAll(
@@ -118,7 +118,7 @@ nextflow_workflow {
         when {
             workflow {
                 """
-                input[0] = Channel.of(file(params.pipelines_testdata_base_path + 'taxmarker/testdata/checkaligned_test_unaligned.fasta', checkIfExists: true))
+                input[0] = Channel.of([ [ id:'test' ], file(params.pipelines_testdata_base_path + 'taxmarker/testdata/checkaligned_test_unaligned.fasta', checkIfExists: true) ])
                 input[1] = params.pipelines_testdata_base_path + 'taxmarker/testdata/barrnap_arc.hmm'
                 input[2] = '16S_rRNA'
                 input[3] = 2
@@ -129,7 +129,7 @@ nextflow_workflow {
         then {
             assert workflow.success
 
-            def aligned = path(workflow.out.alignment_from_hmm[0])
+            def aligned = path(workflow.out.alignment_from_hmm[0][1])
 
             assertAll(
                 { assert workflow.trace.tasks().findAll { it.name.contains('HMMER_HMMALIGN') }.size() == 2 },
@@ -144,7 +144,7 @@ nextflow_workflow {
         when {
             workflow {
                 """
-                input[0] = Channel.of(file(params.pipelines_testdata_base_path + 'taxmarker/testdata/gtdb_archaea_16s_unaligned.fasta', checkIfExists: true))
+                input[0] = Channel.of([ [ id:'test' ], file(params.pipelines_testdata_base_path + 'taxmarker/testdata/gtdb_archaea_16s_unaligned.fasta', checkIfExists: true) ])
                 input[1] = params.pipelines_testdata_base_path + 'taxmarker/testdata/barrnap_arc.hmm'
                 input[2] = '16S_rRNA'
                 input[3] = 10
@@ -155,7 +155,7 @@ nextflow_workflow {
         then {
             assert workflow.success
 
-            def lines = path(workflow.out.alignment_from_hmm[0]).readLines()
+            def lines = path(workflow.out.alignment_from_hmm[0][1]).readLines()
             def ids = lines.findAll { it.startsWith('>') }
             def widths = lines.join('\n').split('>').findAll { it.trim() }.collect { it.readLines().drop(1).join('').length() }
 
@@ -180,7 +180,7 @@ nextflow_workflow {
         when {
             workflow {
                 """
-                input[0] = Channel.of(file(params.pipelines_testdata_base_path + 'taxmarker/testdata/gtdb_archaea_16s_unaligned.fasta', checkIfExists: true))
+                input[0] = Channel.of([ [ id:'test' ], file(params.pipelines_testdata_base_path + 'taxmarker/testdata/gtdb_archaea_16s_unaligned.fasta', checkIfExists: true) ])
                 input[1] = null
                 input[2] = null
                 input[3] = 10000
@@ -191,7 +191,7 @@ nextflow_workflow {
         then {
             assert workflow.success
 
-            def lines = path(workflow.out.alignment_native[0]).readLines()
+            def lines = path(workflow.out.alignment_native[0][1]).readLines()
             def ids = lines.findAll { it.startsWith('>') }
             def widths = lines.join('\n').split('>').findAll { it.trim() }.collect { it.readLines().drop(1).join('').length() }
 
@@ -220,7 +220,7 @@ nextflow_workflow {
         when {
             workflow {
                 """
-                input[0] = Channel.of(file(params.pipelines_testdata_base_path + 'taxmarker/testdata/checkaligned_test_unaligned.fasta', checkIfExists: true))
+                input[0] = Channel.of([ [ id:'test' ], file(params.pipelines_testdata_base_path + 'taxmarker/testdata/checkaligned_test_unaligned.fasta', checkIfExists: true) ])
                 input[1] = params.pipelines_testdata_base_path + 'taxmarker/testdata/barrnap_arc.hmm'
                 input[2] = '16S_rRNA'
                 input[3] = 10000
@@ -233,7 +233,7 @@ nextflow_workflow {
             assertAll(
                 { assert workflow.trace.tasks().findAll { it.name.contains('MAFFT_ALIGN') }.isEmpty() },
                 { assert workflow.out.alignment_native.isEmpty() },
-                { assert path(workflow.out.alignment_from_hmm[0]).readLines().findAll { it.startsWith('>') }.size() == 3 },
+                { assert path(workflow.out.alignment_from_hmm[0][1]).readLines().findAll { it.startsWith('>') }.size() == 3 },
             )
         }
 
@@ -244,7 +244,7 @@ nextflow_workflow {
         when {
             workflow {
                 """
-                input[0] = Channel.of(file(params.pipelines_testdata_base_path + 'taxmarker/testdata/checkaligned_test_unaligned.fasta', checkIfExists: true))
+                input[0] = Channel.of([ [ id:'test' ], file(params.pipelines_testdata_base_path + 'taxmarker/testdata/checkaligned_test_unaligned.fasta', checkIfExists: true) ])
                 input[1] = ''
                 input[2] = '16S_rRNA'
                 input[3] = 10000
@@ -258,7 +258,7 @@ nextflow_workflow {
                 { assert workflow.trace.tasks().findAll { it.name.contains('MAFFT_ALIGN') }.size() == 1 },
                 { assert workflow.trace.tasks().findAll { it.name.contains('HMMER') }.isEmpty() },
                 { assert workflow.out.alignment_from_hmm.isEmpty() },
-                { assert path(workflow.out.alignment_native[0]).readLines().findAll { it.startsWith('>') }.size() == 3 },
+                { assert path(workflow.out.alignment_native[0][1]).readLines().findAll { it.startsWith('>') }.size() == 3 },
                 { assert path("$metaDir/nextflow.log").text.contains('--hmm_name is ignored without --hmm') },
             )
         }
@@ -270,7 +270,7 @@ nextflow_workflow {
         when {
             workflow {
                 """
-                input[0] = Channel.of(file(params.pipelines_testdata_base_path + 'taxmarker/testdata/sativa_loo_test.fasta', checkIfExists: true))
+                input[0] = Channel.of([ [ id:'test' ], file(params.pipelines_testdata_base_path + 'taxmarker/testdata/sativa_loo_test.fasta', checkIfExists: true) ])
                 input[1] = null
                 input[2] = null
                 input[3] = 10000

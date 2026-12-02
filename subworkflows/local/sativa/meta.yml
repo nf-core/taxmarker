@@ -22,19 +22,12 @@ components:
   - sativaepang/looscore
   - sativaepang/misreport
 input:
-  - ch_taxonomy:
+  - ch_input:
       type: file
       description: |
-        Reference taxonomy, one sequence per line, naming the same sequences as
-        ch_alignment.
-        Structure: [ val(meta), path(taxonomy) ]
-      pattern: "*.{tsv,tax,txt}"
-  - ch_alignment:
-      type: file
-      description: |
-        Aligned, labelled sequences in FASTA, already normalised by the caller.
-        Structure: [ val(meta), path(alignment) ]
-      pattern: "*.{fa,fasta,fna,mfa}"
+        Reference taxonomy, one sequence per line, and the aligned, labelled
+        sequences it names, in FASTA, already normalised by the caller.
+        Structure: [ val(meta), path(taxonomy), path(alignment) ]
   - taxcode:
       type: string
       description: |

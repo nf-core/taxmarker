@@ -58,13 +58,13 @@ include { FIND_CONCATENATE  } from '../../../modules/nf-core/find/concatenate/ma
 workflow ENSURE_ALIGNED {
 
     take:
-    ch_sequences // channel: sequences file, aligned or not, already FASTA (format-normalised by the caller)
+    ch_sequences // channel: [ val(meta), path(sequences) ], aligned or not, already FASTA (format-normalised by the caller)
     hmm          // value:   path to an HMM profile database, or null/empty to align unaligned input with MAFFT
     hmm_name     // value:   name of a specific profile within hmm, or null/empty
     chunk_size   // value:   sequences aligned per hmmalign job
 
     main:
-    CHECKALIGNED(ch_sequences.map { [ [ id: 'user-alignment' ], it ] })
+    CHECKALIGNED(ch_sequences)
 
     // hmm is a plain value, known before execution starts, so unaligned input can be
     // routed at compose time: the other branch gets an empty channel and never runs.
@@ -105,13 +105,20 @@ workflow ENSURE_ALIGNED {
         ch_hmm_profile = channel.empty()
     }
 
+    def ch_meta_to_hmm = ch_unaligned_to_hmm.map { meta, _fasta -> meta }
+
     // Zero-padded chunk number in the id: FIND_CONCATENATE joins its inputs in file name order.
-    def ch_chunks = ch_unaligned_to_hmm
-        .map { _meta, fasta -> fasta }
-        .splitFasta(by: chunk_size, file: true)
-        .toList()
-        .flatMap { chunks ->
-            chunks.withIndex().collect { chunk, i -> [ [ id: "user-alignment.${String.format('%06d', i)}" ], chunk ] }
+    // The bare file is split: the chunks' paths, and with them -resume, depend on what is split.
+    def ch_chunks = ch_meta_to_hmm
+        .combine(
+            ch_unaligned_to_hmm
+                .map { _meta, fasta -> fasta }
+                .splitFasta(by: chunk_size, file: true)
+                .toList()
+                .map { chunks -> [ chunks ] }
+        )
+        .flatMap { meta, chunks ->
+            chunks.withIndex().collect { chunk, i -> [ meta + [ id: "${meta.id}.${String.format('%06d', i)}" ], chunk ] }
         }
 
     // first(): a value channel, so every chunk pairs with the one profile.
@@ -131,13 +138,16 @@ workflow ENSURE_ALIGNED {
     // eslreformat always gzips; the .gz-less prefix (conf/modules.config) makes
     // FIND_CONCATENATE decompress, matching the plain-text native branch.
     FIND_CONCATENATE(
-        HMMER_ESLREFORMAT.out.seqreformated
-            .toList()
-            .filter { chunks -> chunks }
-            .map { chunks -> [ [ id: 'user-alignment' ], chunks.collect { _meta, fasta -> fasta } ] }
+        ch_meta_to_hmm.combine(
+            HMMER_ESLREFORMAT.out.seqreformated
+                .map { _meta, fasta -> fasta }
+                .toList()
+                .filter { chunks -> chunks }
+                .map { chunks -> [ chunks ] }
+        )
     )
 
     emit:
-    alignment_native      = CHECKALIGNED.out.aligned.mix(MAFFT_ALIGN.out.fas).map { _meta, fasta -> fasta } // channel: alignment file, already aligned on input or aligned by MAFFT
-    alignment_from_hmm    = FIND_CONCATENATE.out.file_out.map { _meta, fasta -> fasta } // channel: alignment file, aligned via hmmalign then masked to match-state columns
+    alignment_native      = CHECKALIGNED.out.aligned.mix(MAFFT_ALIGN.out.fas) // channel: [ val(meta), path(alignment) ], already aligned on input or aligned by MAFFT
+    alignment_from_hmm    = FIND_CONCATENATE.out.file_out                    // channel: [ val(meta), path(alignment) ], aligned via hmmalign then masked to match-state columns
 }

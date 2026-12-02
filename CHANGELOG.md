@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Changed`
 
+- [#128](https://github.com/nf-core/taxmarker/issues/128) Taxonomy and sequences travel through the workflow and its subworkflows as one `[ meta, taxonomy, sequences ]` tuple, instead of two channels paired again before most steps. Results and file names do not change (by @Aaramis)
+
 ### `Fixed`
 
 ### `Dependencies`
