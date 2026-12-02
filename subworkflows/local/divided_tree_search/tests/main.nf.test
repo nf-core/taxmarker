@@ -114,6 +114,7 @@ nextflow_workflow {
 
             assertAll(
                 { assert moose.size() == 1 },
+                { assert new File(moose[0], '.command.sh').text.contains('--data-type DNA') },
                 // The selection runs on the alignment of the root part, not on the whole alignment or another part.
                 { assert (new File(moose[0], '.command.sh').text =~ /--msa (\S+)/)[0][1].endsWith('.root.fasta') },
                 { assert new File(moose[0], 'test.root.fasta').readLines().count { it.startsWith('>') } < 18 },
@@ -147,6 +148,7 @@ nextflow_workflow {
         }
     }
 
+    // The model to select may be given in lower case.
     test("divided_tree_search - an input with a fixed model is not put through selection") {
 
         when {
@@ -158,7 +160,7 @@ nextflow_workflow {
                 def guide2 = new File(dir, 'guide2.nwk')
                 guide2.text = '((a1,a2,a3),(a4,a5,a6),(b1,b2,b3,b4,b5,b6),(c1,c2,c3,c4,c5,c6));\\n'
                 input[0] = channel.of(
-                    [ [ id:'select' ], file(aln.toString()), file(guide.toString()),  'DNA' ],
+                    [ [ id:'select' ], file(aln.toString()), file(guide.toString()),  'dna' ],
                     [ [ id:'fixed' ],  file(aln.toString()), file(guide2.toString()), 'GTR+G' ]
                 )
                 """
