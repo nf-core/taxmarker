@@ -45,7 +45,6 @@
 %%metro process: prepareinput | PREPAREINPUT
 %%metro process: gtdbweight | GTDBWEIGHTTRANSLATE
 %%metro process: weightedclustering | WEIGHTED_CLUSTERING:.*
-%%metro process: checkaligned | ENSURE_ALIGNED:CHECKALIGNED
 %%metro process: hmmalign | ENSURE_ALIGNED:(HMMER_.*|FIND_CONCATENATE)
 %%metro process: mafft | ENSURE_ALIGNED:MAFFT_ALIGN
 %%metro process: gapfilter | GAPFILTER
@@ -80,7 +79,6 @@ graph LR
         gtdbweight[GTDBWEIGHTTRANSLATE]
         weightedclustering[WEIGHTED_CLUSTERING]
         raxtax[RAXTAX_PREFILTER]
-        checkaligned[CHECKALIGNED]
         mafft[MAFFT]
         hmm_in[ ]
         hmmalign[HMMALIGN]
@@ -88,11 +86,10 @@ graph LR
         gtdb_metadata_in -->|gtdb| gtdbweight
         gtdbweight -->|gtdb| weightedclustering
         weightedclustering -->|main| raxtax
-        raxtax -->|main| checkaligned
         raxtax -->|raxtax_flagged| mislabels_raxtax_out
-        checkaligned -->|unaligned| mafft
+        raxtax -->|unaligned| mafft
         hmm_in -->|unaligned| hmmalign
-        checkaligned -->|unaligned| hmmalign
+        raxtax -->|unaligned| hmmalign
     end
 
     subgraph filter [Filtering]
@@ -146,7 +143,7 @@ graph LR
     end
 
     prepareinput -->|main| weightedclustering
-    checkaligned -->|main| gapfilter
+    raxtax -->|main| gapfilter
     hmmalign -->|unaligned| profilecover
     mafft -->|unaligned| gapfilter
     gapfilter -->|main| taxonomytree

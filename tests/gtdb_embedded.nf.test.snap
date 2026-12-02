@@ -2,10 +2,6 @@
     "versions": {
         "content": [
             {
-                "CHECKALIGNED": {
-                    "biopython": 1.84,
-                    "python": "3.12.12"
-                },
                 "CLUSTERSELECT": {
                     "python": "3.12.12"
                 },
@@ -49,7 +45,7 @@
                 }
             }
         ],
-        "timestamp": "2026-12-02T16:43:19.466346",
+        "timestamp": "2026-12-02T19:05:09.04946",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.7"

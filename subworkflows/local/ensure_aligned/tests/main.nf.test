@@ -14,10 +14,14 @@ nextflow_workflow {
         when {
             workflow {
                 """
-                input[0] = Channel.of([ [ id:'test' ], file(params.pipelines_testdata_base_path + 'taxmarker/testdata/sativa_loo_test.fasta', checkIfExists: true) ])
+                // A local copy: aligned input is emitted as it came, and the remote path cannot be read back as a file.
+                def fasta = File.createTempFile('ensure_aligned', '.fasta')
+                fasta.text = file(params.pipelines_testdata_base_path + 'taxmarker/testdata/sativa_loo_test.fasta', checkIfExists: true).text
+                input[0] = Channel.of([ [ id:'test' ], file(fasta.toString()) ])
                 input[1] = null
                 input[2] = null
                 input[3] = 10000
+                input[4] = Channel.of([ [ id:'test' ], true ])
                 """
             }
         }
@@ -48,6 +52,7 @@ nextflow_workflow {
                 input[1] = params.pipelines_testdata_base_path + 'taxmarker/testdata/barrnap_arc.hmm'
                 input[2] = '16S_rRNA'
                 input[3] = 10000
+                input[4] = Channel.of([ [ id:'test' ], false ])
                 """
             }
         }
@@ -95,6 +100,7 @@ nextflow_workflow {
                 input[1] = params.pipelines_testdata_base_path + 'taxmarker/testdata/barrnap_arc.hmm'
                 input[2] = '16S_rRNA'
                 input[3] = 1
+                input[4] = Channel.of([ [ id:'test' ], false ])
                 """
             }
         }
@@ -125,6 +131,7 @@ nextflow_workflow {
                 input[1] = params.pipelines_testdata_base_path + 'taxmarker/testdata/barrnap_arc.hmm'
                 input[2] = '16S_rRNA'
                 input[3] = 2
+                input[4] = Channel.of([ [ id:'test' ], false ])
                 """
             }
         }
@@ -152,6 +159,7 @@ nextflow_workflow {
                 input[1] = params.pipelines_testdata_base_path + 'taxmarker/testdata/barrnap_arc.hmm'
                 input[2] = '16S_rRNA'
                 input[3] = 10
+                input[4] = Channel.of([ [ id:'test' ], false ])
                 """
             }
         }
@@ -190,6 +198,7 @@ nextflow_workflow {
                 input[1] = null
                 input[2] = null
                 input[3] = 10000
+                input[4] = Channel.of([ [ id:'test' ], false ])
                 """
             }
         }
@@ -231,6 +240,7 @@ nextflow_workflow {
                 input[1] = params.pipelines_testdata_base_path + 'taxmarker/testdata/barrnap_arc.hmm'
                 input[2] = '16S_rRNA'
                 input[3] = 10000
+                input[4] = Channel.of([ [ id:'test' ], false ])
                 """
             }
         }
@@ -256,6 +266,7 @@ nextflow_workflow {
                 input[1] = ''
                 input[2] = '16S_rRNA'
                 input[3] = 10000
+                input[4] = Channel.of([ [ id:'test' ], false ])
                 """
             }
         }
@@ -283,6 +294,7 @@ nextflow_workflow {
                 input[1] = null
                 input[2] = null
                 input[3] = 10000
+                input[4] = Channel.of([ [ id:'test' ], true ])
                 """
             }
         }

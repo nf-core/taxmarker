@@ -2,10 +2,6 @@
     "-profile test_clustal": {
         "content": [
             {
-                "CHECKALIGNED": {
-                    "biopython": 1.84,
-                    "python": "3.12.12"
-                },
                 "CLUSTERSELECT": {
                     "python": "3.12.12"
                 },
@@ -46,8 +42,6 @@
                 }
             },
             [
-                "checkaligned",
-                "checkaligned/user-alignment.aligned.fasta",
                 "clusterselect",
                 "clusterselect/user-alignment.representatives.fasta",
                 "clusterselect/user-alignment.representatives.tax",
@@ -324,7 +318,6 @@
                 "weightfilter/user-alignment.weightfiltered.ungapped.fasta"
             ],
             [
-                "user-alignment.aligned.fasta:md5,0ad3ff854bc27adf0b30b8a4e3627b61",
                 "user-alignment.representatives.fasta:md5,0ad3ff854bc27adf0b30b8a4e3627b61",
                 "user-alignment.representatives.tax:md5,506b2a5dc1a69fceeb6ba65cde042633",
                 "user-alignment.selection.tsv:md5,2e5054af4c63fc8741c037ce318028e8",

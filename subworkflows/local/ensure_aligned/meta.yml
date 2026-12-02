@@ -2,7 +2,7 @@
 name: "ensure_aligned"
 description: |
   Transparently accept unaligned input alongside already-aligned input, with no
-  separate mode-switch param. Content already the same length passes through
+  separate mode-switch param. Content found by the caller to be all the same length passes through
   unchanged; content that isn't is aligned via hmmalign against an HMM profile
   (hmm, optionally a single named profile from it via hmm_name), then converted
   back to plain FASTA, or, when no HMM is given, aligned from scratch with MAFFT.
@@ -13,7 +13,6 @@ keywords:
   - mafft
   - taxmarker
 components:
-  - checkaligned
   - mafft/align
   - hmmer/hmmfetch
   - hmmer/hmmalign
@@ -43,6 +42,11 @@ input:
       description: |
         Number of sequences each hmmalign job aligns. The masked chunks are
         concatenated in input order, so the alignment does not depend on it.
+  - aligned:
+      type: boolean
+      description: |
+        Channel with one value: true if every sequence has the same length, so the
+        input is taken as aligned, as found while preparing the input.
 output:
   - alignment_native:
       type: file

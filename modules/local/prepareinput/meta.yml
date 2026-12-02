@@ -13,7 +13,8 @@ description: |
   reported in the warnings file.
   Fails with a message listing the offending names if a sequence has no taxonomy, or if rewriting
   makes two different names collide.
-  The sequences are written as FASTA, with headers stripped down to the bare name.
+  The sequences are written as FASTA, with headers stripped down to the bare name, and whether
+  they are already aligned (all the same length) is reported.
 keywords:
   - taxonomy
   - fasta
@@ -80,6 +81,14 @@ output:
           type: file
           description: One line per warning (e.g. embedded taxonomy text ignored in favour of an explicit --taxonomy file); empty if none.
           pattern: "*.warnings.txt"
+  aligned:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information. e.g. `[
+            id:'sample1' ]`
+      - cat aligned.txt:
+          type: string
+          description: "`true` if every sequence has the same length (or there is only one), so the sequences are taken as aligned; `false` otherwise."
   versions:
     - - ${task.process}:
           type: string

@@ -10,7 +10,8 @@
     detection is by content.
 
     Workflow:
-      1. Detect aligned vs unaligned (equal sequence lengths?)     (CHECKALIGNED)
+      1. Route by aligned vs unaligned (equal sequence lengths?), as
+         found by the caller while preparing the input             (PREPAREINPUT)
       2. unaligned, no hmm: align all sequences in one job         (MAFFT_ALIGN)
       Steps 3-8 are for unaligned input with hmm:
       3. extract the named profile, if given                       (HMMER_HMMFETCH)
@@ -47,7 +48,6 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
-include { CHECKALIGNED      } from '../../../modules/local/checkaligned/main'
 include { MAFFT_ALIGN       } from '../../../modules/nf-core/mafft/align/main'
 include { HMMER_HMMFETCH    } from '../../../modules/nf-core/hmmer/hmmfetch/main'
 include { HMMER_HMMALIGN    } from '../../../modules/nf-core/hmmer/hmmalign/main'
@@ -62,14 +62,24 @@ workflow ENSURE_ALIGNED {
     hmm          // value:   path to an HMM profile database, or null/empty to align unaligned input with MAFFT
     hmm_name     // value:   name of a specific profile within hmm, or null/empty
     chunk_size   // value:   sequences aligned per hmmalign job
+    aligned      // channel: [ val(meta), val(aligned) ], true if every sequence of the prepared input has the same length
 
     main:
-    CHECKALIGNED(ch_sequences)
+    // The verdict is on the whole prepared input, before clustering and the raxtax
+    // prefilter: an unaligned input stays unaligned even if the sequences left
+    // happen to share one length.
+    def ch_checked = ch_sequences.join(aligned)
+        .branch { meta, fasta, is_aligned ->
+            aligned: is_aligned
+                return [ meta, fasta ]
+            unaligned: true
+                return [ meta, fasta ]
+        }
 
     // hmm is a plain value, known before execution starts, so unaligned input can be
     // routed at compose time: the other branch gets an empty channel and never runs.
-    def ch_unaligned_to_hmm   = hmm ? CHECKALIGNED.out.unaligned : channel.empty()
-    def ch_unaligned_to_mafft = hmm ? channel.empty() : CHECKALIGNED.out.unaligned
+    def ch_unaligned_to_hmm   = hmm ? ch_checked.unaligned : channel.empty()
+    def ch_unaligned_to_mafft = hmm ? channel.empty() : ch_checked.unaligned
         .map { meta, fasta ->
             def n = fasta.countFasta()
             if (n > 20000) {
@@ -148,6 +158,6 @@ workflow ENSURE_ALIGNED {
     )
 
     emit:
-    alignment_native      = CHECKALIGNED.out.aligned.mix(MAFFT_ALIGN.out.fas) // channel: [ val(meta), path(alignment) ], already aligned on input or aligned by MAFFT
-    alignment_from_hmm    = FIND_CONCATENATE.out.file_out                    // channel: [ val(meta), path(alignment) ], aligned via hmmalign then masked to match-state columns
+    alignment_native      = ch_checked.aligned.mix(MAFFT_ALIGN.out.fas) // channel: [ val(meta), path(alignment) ], already aligned on input or aligned by MAFFT
+    alignment_from_hmm    = FIND_CONCATENATE.out.file_out                  // channel: [ val(meta), path(alignment) ], aligned via hmmalign then masked to match-state columns
 }

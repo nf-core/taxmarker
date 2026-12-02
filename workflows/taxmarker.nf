@@ -115,7 +115,8 @@ workflow TAXMARKER {
     // present, the file wins -- warned about, not silently ignored. Then rewrite
     // characters difficult for downstream tools (e.g. parens) in both, check that the
     // rewritten names agree, and write the sequences as FASTA with headers stripped
-    // down to a bare id, the one format ENSURE_ALIGNED inspects. A process, so a large
+    // down to a bare id. While reading them, it also finds out whether they are
+    // aligned (all one length), which ENSURE_ALIGNED goes by. A process, so a large
     // input doesn't inflate the head job.
     //
     PREPAREINPUT(
@@ -134,6 +135,7 @@ workflow TAXMARKER {
         }
     }
     def ch_checked = PREPAREINPUT.out.taxonomy.join(PREPAREINPUT.out.sequences)
+    def ch_aligned = PREPAREINPUT.out.aligned.map { meta, aligned -> [ meta, aligned == 'true' ] }
 
     //
     // MODULE: GTDBWEIGHTTRANSLATE (optional, --upstream 'GTDB' to enable)
@@ -217,7 +219,7 @@ workflow TAXMARKER {
     // before continuing. Only past this
     // point is the data actually guaranteed to be an alignment.
     //
-    ENSURE_ALIGNED(ch_for_alignment.map { meta, _tax, seq -> [ meta, seq ] }, hmm, hmm_name, align_chunk_size)
+    ENSURE_ALIGNED(ch_for_alignment.map { meta, _tax, seq -> [ meta, seq ] }, hmm, hmm_name, align_chunk_size, ch_aligned)
     // Only the branch that ran has an alignment to join to.
     def ch_taxonomy_for_alignment = ch_for_alignment.map { meta, tax, _seq -> [ meta, tax ] }
     def ch_aligned_native   = ch_taxonomy_for_alignment.join(ENSURE_ALIGNED.out.alignment_native)
@@ -252,7 +254,7 @@ workflow TAXMARKER {
     }
 
     // Exactly one of ENSURE_ALIGNED's two branches ever has content for a given run
-    // (CHECKALIGNED classifies the whole input as aligned-or-not, never a mix), so
+    // (PREPAREINPUT classifies the whole input as aligned-or-not, never a mix), so
     // .mix() here just recombines whichever branch actually ran with the other's
     // always-empty channel.
     def ch_for_sativa = ch_gapfiltered.mix(ch_covfiltered)

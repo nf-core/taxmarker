@@ -27,7 +27,23 @@
                     ]
                 ],
                 "3": [
+                    [
+                        {
+                            "id": "prepareinput_test"
+                        },
+                        "true"
+                    ]
+                ],
+                "4": [
                     "versions.yml:md5,02ff0f16f5c301b8963cdff12dbd6267"
+                ],
+                "aligned": [
+                    [
+                        {
+                            "id": "prepareinput_test"
+                        },
+                        "true"
+                    ]
                 ],
                 "sequences": [
                     [
@@ -58,7 +74,7 @@
                 ]
             }
         ],
-        "timestamp": "2026-12-02T15:16:11.000927",
+        "timestamp": "2026-12-02T17:26:27.445968",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.7"

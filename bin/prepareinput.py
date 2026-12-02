@@ -7,7 +7,7 @@ from Bio import SeqIO
 from Bio.Seq import Seq
 from taxmarker_common import sanitize
 
-taxonomy_in, sequences_in, taxonomy_out, sequences_out, warnings_out, unresolved_pattern = sys.argv[1:7]
+taxonomy_in, sequences_in, taxonomy_out, sequences_out, warnings_out, aligned_out, unresolved_pattern = sys.argv[1:8]
 try:
     unresolved = re.compile(unresolved_pattern) if unresolved_pattern else None
 except re.error as err:
@@ -150,6 +150,11 @@ with open(taxonomy_out, 'w') as fh:
             print(name + '\t' + lineage, file=fh)
 
 SeqIO.write(records, sequences_out, 'fasta')
+
+# A single distinct length across every record means the sequences are already
+# aligned (or there's only one record, which is trivially "aligned").
+with open(aligned_out, 'w') as fh:
+    print('true' if len({len(record.seq) for record in records}) <= 1 else 'false', file=fh)
 
 with open(warnings_out, 'w') as fh:
     for warning in warnings:

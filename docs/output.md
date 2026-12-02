@@ -37,7 +37,6 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
   - [raxtax classification](#raxtax-classification) - Classify every sequence against all the others
   - [raxtax filter](#raxtax-filter) - Flag sequences that raxtax confidently places in another taxon
 - Alignment
-  - [Alignment check](#alignment-check) - Find out whether the sequences are already aligned
   - [Alignment](#alignment) - Align unaligned sequences with hmmalign or MAFFT
   - [HMM profile](#hmm-profile) - The profile picked from `--hmm` by `--hmm_name`
 - Short-sequence filters
@@ -150,6 +149,7 @@ Characters that some tools cannot handle (any character other than letters, digi
 These are the names used in all later files, except the `*.general.fna.gz` files in [`export/`](#export), which keep the original headers.
 The names are then compared: rows of `--taxonomy` without a sequence are ignored, with a warning, and the pipeline stops with a list of the names if a sequence has no taxonomy or if two names become the same.
 In the FASTA file, `.` and `~` gaps are written as `-`, and `?` as `N` (`X` in protein sequences).
+This step also finds out whether the sequences are already aligned, that is, whether they all have the same length, for the [alignment](#alignment) step.
 
 ## Weighted clustering
 
@@ -288,21 +288,8 @@ Flagged sequences are reported in the [mislabels table](#mislabels) and do not g
 
 ## Alignment
 
-These steps run for every input, but only unaligned sequences are aligned.
+Only unaligned sequences are aligned: sequences that all have the same length when the input is prepared are taken as aligned and go straight to the [gap filter](#gap-filter).
 See [Aligning the sequences](usage/aligning_sequences.md) for the options.
-
-### Alignment check
-
-<details markdown="1">
-<summary>Output files</summary>
-
-- `checkaligned/`
-  - `*.aligned.fasta` or `*.unaligned.fasta`: the sequences, unchanged.
-
-</details>
-
-The file name shows what the pipeline found: `aligned` if every sequence has the same length, `unaligned` if not.
-Unaligned sequences are aligned in the next step; aligned ones go straight to the [gap filter](#gap-filter).
 
 ### Alignment
 

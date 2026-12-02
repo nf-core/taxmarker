@@ -842,6 +842,67 @@ nextflow_process {
 
     }
 
+    test("taxmarker - equal-length sequences are aligned") {
+
+        when {
+            process {
+                """
+                def fasta = File.createTempFile('prepareinput_aligned', '.fasta')
+                fasta.text = '>SeqA d__A;p__B\\nACGT-ACGT\\n>SeqB d__A;p__C\\nACGTTAC-T\\n'
+                input[1] = params.unresolved_rank_pattern
+                input[0] = [ [ id:'prepareinput_test' ], [], file(fasta.toString()) ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert process.out.aligned[0][1] == 'true'
+        }
+
+    }
+
+    test("taxmarker - varying-length sequences are unaligned") {
+
+        when {
+            process {
+                """
+                def fasta = File.createTempFile('prepareinput_unaligned', '.fasta')
+                fasta.text = '>SeqA d__A;p__B\\nACGTACGT\\n>SeqB d__A;p__C\\nACGTTACGTA\\n'
+                input[1] = params.unresolved_rank_pattern
+                input[0] = [ [ id:'prepareinput_test' ], [], file(fasta.toString()) ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert process.out.aligned[0][1] == 'false'
+        }
+
+    }
+
+    test("taxmarker - only the sequences kept count for the alignment check") {
+
+        when {
+            process {
+                """
+                def fasta = File.createTempFile('prepareinput_aligned_dropped', '.fasta')
+                fasta.text = '>SeqA d__A;p__B\\nACGTACGT\\n>SeqB d__A;p__C\\nACGTTACG\\n>SeqC d__;p__\\nACGTTACGTA\\n'
+                input[1] = params.unresolved_rank_pattern
+                input[0] = [ [ id:'prepareinput_test' ], [], file(fasta.toString()) ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            // SeqC, the one of another length, is dropped as unannotated.
+            assert process.out.aligned[0][1] == 'true'
+        }
+
+    }
+
     test("taxmarker - embedded taxonomy - stub") {
 
         options "-stub"

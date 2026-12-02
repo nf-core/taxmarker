@@ -15,6 +15,7 @@ process PREPAREINPUT {
     tuple val(meta), path("*.prepared.tax"),   emit: taxonomy
     tuple val(meta), path("*.prepared.fasta"), emit: sequences
     tuple val(meta), path("*.warnings.txt"),   emit: warnings
+    tuple val(meta), eval('cat aligned.txt'),  emit: aligned
     path "versions.yml",                       emit: versions, topic: versions
 
     when:
@@ -25,7 +26,7 @@ process PREPAREINPUT {
     // An absent optional path stages as an empty list (falsy), never as the text "[]".
     def taxonomy_in = taxonomy ? "${taxonomy}" : ''
     """
-    prepareinput.py "${taxonomy_in}" "${sequences}" "${prefix}.prepared.tax" "${prefix}.prepared.fasta" "${prefix}.warnings.txt" '${unresolved_pattern}'
+    prepareinput.py "${taxonomy_in}" "${sequences}" "${prefix}.prepared.tax" "${prefix}.prepared.fasta" "${prefix}.warnings.txt" aligned.txt '${unresolved_pattern}'
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
@@ -38,6 +39,7 @@ process PREPAREINPUT {
     def prefix = task.ext.prefix ?: "${meta.id}"
     """
     touch ${prefix}.prepared.tax ${prefix}.prepared.fasta ${prefix}.warnings.txt
+    echo true > aligned.txt
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
         python: \$(python3 --version | sed 's/Python //')

@@ -23,7 +23,6 @@ nextflow_pipeline {
                 // hmmfetch publishes under "hmmer" (the pipeline's generic publishDir naming
                 // takes everything before the process name's first underscore), the
                 // concatenated alignment under "alignment".
-                { assert new File("$outputDir/checkaligned").exists() },
                 { assert new File("$outputDir/hmmer").exists() },
                 { assert new File("$outputDir/alignment").exists() },
                 { assert path("$outputDir/alignment/user-alignment.afa").md5 == '6a24de8c4d96af84bdaae6f7d6277f79' },
