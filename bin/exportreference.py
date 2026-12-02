@@ -7,9 +7,9 @@ import sys
 from Bio import SeqIO
 from taxmarker_common import sanitize, GAP_CHARS
 
-sequences_in, taxonomy_in, selection_in, verified_in, mislabels_in, prefix, warnings_out = sys.argv[1:8]
-species_rank = int(sys.argv[8]) if sys.argv[8] else None
-counts = [None if n == 'all' else int(n) for n in sys.argv[9:]]
+sequences_in, taxonomy_in, selection_in, verified_in, alignment_in, mislabels_in, prefix, warnings_out = sys.argv[1:9]
+species_rank = int(sys.argv[9]) if sys.argv[9] else None
+counts = [None if n == 'all' else int(n) for n in sys.argv[10:]]
 
 
 def opener(path):
@@ -110,3 +110,24 @@ for n in counts:
                 # Trailing ';': DADA2 appends the padding for a shorter lineage straight onto the header.
                 print(f">{';'.join(labels(taxon))};\n{seq}", file=assign_taxonomy)
                 print(name, file=names)
+
+# The one-per-species set as rows of the verified taxonomy and the alignment, for the reference tree.
+if alignment_in:
+    wanted = {candidates[0][-1] for candidates in by_taxon.values()}
+    with open(verified_in) as fh, open(f"{prefix}.reference.tax", 'w') as out:
+        for line in fh:
+            if line.strip() and line.split('\t', 1)[0] in wanted:
+                out.write(line)
+    keep = False
+    seen = set()
+    with open(alignment_in) as fh, open(f"{prefix}.reference.fasta", 'w') as out:
+        for line in fh:
+            if line.startswith('>'):
+                name = line[1:].split()[0]
+                keep = name in wanted
+                if keep:
+                    seen.add(name)
+            if keep:
+                out.write(line)
+    if seen != wanted:
+        sys.exit('Not in the alignment: ' + ', '.join(sorted(wanted - seen)))

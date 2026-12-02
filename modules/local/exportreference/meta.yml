@@ -44,6 +44,10 @@ input:
         type: file
         description: Taxonomy file of the representatives that reached the last check.
         pattern: "*.{tax,tsv}"
+    - alignment:
+        type: file
+        description: Optional alignment (FASTA) of the representatives that reached the last check. Given -> the one-per-species set is also written as rows of verified and of this alignment, for a reference tree.
+        pattern: "*.{fa,fasta}"
     - mislabels:
         type: file
         description: Optional mislabels table (seq_name column) of representatives flagged at the last check.
@@ -91,6 +95,19 @@ output:
           type: file
           description: One line per warning, e.g. the rank taken as the species when no lineage has rank prefixes; empty if none.
           pattern: "*.warnings.txt"
+  reference:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information. e.g. `[
+            id:'sample1' ]`
+      - "*.reference.tax":
+          type: file
+          description: Verified taxonomy of the one-per-species set, only when an alignment is given.
+          pattern: "*.reference.tax"
+      - "*.reference.fasta":
+          type: file
+          description: Alignment of the one-per-species set, sequence lines as they are, only when an alignment is given.
+          pattern: "*.reference.fasta"
   versions:
     - versions.yml:
         type: file

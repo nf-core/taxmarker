@@ -91,10 +91,11 @@ main.nf
               │     (subworkflows/local/divided_tree_search/)
               ├── EXPORTREFERENCE       (modules/local/exportreference/) -- optional,
               │     --export_n_per_species to enable; exports the sequences that passed every
-              │     check, N per species, for DADA2 and similar classifiers
-              ├── KEEPNAMES / TAXONOMY2PHYLOGENY_REFERENCE (modules/local/keepnames/,
-              │     subworkflows/local/taxonomy2phylogeny/) -- optional, --run_reference to
-              │     enable; builds a reference tree from the one-per-species export
+              │     check, N per species, for DADA2 and similar classifiers; with
+              │     --run_reference it also writes the one-per-species taxonomy and alignment
+              ├── TAXONOMY2PHYLOGENY_REFERENCE (subworkflows/local/taxonomy2phylogeny/) --
+              │     optional, --run_reference to enable; builds a reference tree from the
+              │     one-per-species export
               └── MULTIQC               (modules/nf-core/multiqc/)
   └── PIPELINE_COMPLETION        (subworkflows/local/utils_nfcore_taxmarker_pipeline/main.nf)
         sends email / completion summary

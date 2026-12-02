@@ -20,7 +20,6 @@ include { PROFILECOVER           } from '../modules/local/profilecover/main'
 include { RAXTAX_PREFILTER       } from '../subworkflows/local/raxtax_prefilter'
 include { SATIVA as SWF_SATIVA   } from '../subworkflows/local/sativa'
 include { EXPORTREFERENCE        } from '../modules/local/exportreference/main'
-include { KEEPNAMES              } from '../modules/local/keepnames/main'
 include { TAXONOMY2PHYLOGENY as TAXONOMY2PHYLOGENY_REFERENCE } from '../subworkflows/local/taxonomy2phylogeny/main'
 
 /*
@@ -302,7 +301,8 @@ workflow TAXMARKER {
     // MODULE: EXPORTREFERENCE (optional, --export_n_per_species to enable; --run_reference needs the one-per-species set)
     //
     // Exports only sequences whose representative reached the last step and was not
-    // flagged there; raxtax-flagged representatives never reach it.
+    // flagged there; raxtax-flagged representatives never reach it. With --run_reference
+    // it also writes the one-per-species taxonomy and alignment for the reference tree.
     //
     def export_counts = export_n_per_species ? export_n_per_species.toString().tokenize(',').collect { n -> n.trim() == 'all' ? 'all' : n.trim() as int } : []
     if (run_reference && !export_counts.contains(1)) {
@@ -316,7 +316,7 @@ workflow TAXMARKER {
             ch_sequences_for_resolve
                 .join(ch_taxonomy_checked)
                 .join(ch_selection)
-                .join(ch_for_sativa.map { meta, tax, _aln -> [ meta, tax ] })
+                .join(ch_for_sativa.map { meta, tax, aln -> [ meta, tax, run_reference ? aln : [] ] })
                 .combine(ch_sativa_mislabels.map { _meta, tsv -> [ tsv ] }.ifEmpty([[]])),
             export_counts,
             export_species_rank ?: ''
@@ -330,19 +330,14 @@ workflow TAXMARKER {
     }
 
     //
-    // MODULE + SUBWORKFLOW: KEEPNAMES, TAXONOMY2PHYLOGENY_REFERENCE (optional, --run_reference to enable)
+    // SUBWORKFLOW: TAXONOMY2PHYLOGENY_REFERENCE (optional, --run_reference to enable)
     //
     // The reference tree holds the sequences of the one-per-species export, taken from the
     // alignment and built under the same taxonomy constraint as SATIVA's own tree.
     //
     if (run_reference) {
-        KEEPNAMES(
-            ch_for_sativa.join(EXPORTREFERENCE.out.names.map { meta, names -> [ meta, [ names ].flatten().find { f -> f.name.endsWith('.n1.names.txt') } ] })
-        )
         TAXONOMY2PHYLOGENY_REFERENCE(
-            KEEPNAMES.out.taxonomy
-                .join(KEEPNAMES.out.alignment)
-                .map { meta, tax, aln -> [ meta, tax, aln, raxmlng_reference_model ?: raxmlng_model ] },
+            EXPORTREFERENCE.out.reference.map { meta, tax, aln -> [ meta, tax, aln, raxmlng_reference_model ?: raxmlng_model ] },
             run_divided_tree_search
         )
     }
