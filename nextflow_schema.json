@@ -33,7 +33,7 @@
                 "seqgrep": {
                     "type": "string",
                     "description": "Keep only --sequences records whose whole FASTA header matches this pattern, dropping the rest before anything else runs.",
-                    "help_text": "Passed to `seqkit grep -n -r -p`, so it's a regular expression matched against each record's whole header line (id plus any trailing text), not just the id. Useful for restricting a shared/combined reference set -- e.g. GTDB's own ssu_all distribution, which covers more than one domain in a single file -- to just the records wanted, by matching against embedded text such as `d__Archaea`.",
+                    "help_text": "Passed to `seqkit grep -n -r -p`, so it's a regular expression matched against each record's whole header line (id plus any trailing text), not just the id. Useful for restricting a shared/combined reference set -- e.g. GTDB's own ssu_all distribution, which covers more than one domain in a single file -- to just the records wanted, by matching against embedded text such as `d__Archaea`. Rows of `--taxonomy` for the records dropped are ignored.",
                     "fa_icon": "fas fa-filter"
                 },
                 "unresolved_rank_pattern": {
@@ -81,7 +81,7 @@
                     "format": "file-path",
                     "exists": true,
                     "description": "GTDB bacterial (bac120) genome metadata table (gzip-ok). Required (with/without --gtdb_ar53_metadata) when --upstream is 'GTDB'.",
-                    "help_text": "GTDB's own per-release `bac120_metadata_*.tsv[.gz]` file, unmodified. See nf-core/taxmarker#15 for the weight formula this feeds.",
+                    "help_text": "GTDB's own per-release `bac120_metadata_*.tsv[.gz]` file, unmodified. See the weighted clustering usage page for the weight formula this feeds.",
                     "fa_icon": "fas fa-table"
                 },
                 "gtdb_ar53_metadata": {
@@ -89,7 +89,7 @@
                     "format": "file-path",
                     "exists": true,
                     "description": "GTDB archaeal (ar53) genome metadata table (gzip-ok). Required (with/without --gtdb_bac120_metadata) when --upstream is 'GTDB'.",
-                    "help_text": "GTDB's own per-release `ar53_metadata_*.tsv[.gz]` file, unmodified. See nf-core/taxmarker#15 for the weight formula this feeds.",
+                    "help_text": "GTDB's own per-release `ar53_metadata_*.tsv[.gz]` file, unmodified. See the weighted clustering usage page for the weight formula this feeds.",
                     "fa_icon": "fas fa-table"
                 }
             }
@@ -109,7 +109,7 @@
                     "type": "string",
                     "format": "file-path",
                     "exists": true,
-                    "description": "Path to a two-column table (sequence_id<TAB>weight) used to pick a representative sequence per (cluster, taxon) pair. Sequences absent from the table default to weight 1. Can be gzipped.",
+                    "description": "Path to a two-column table (sequence_id<TAB>weight) used to pick a representative sequence per (cluster, taxon) pair. IDs are matched after the same character replacement as the sequence names. Sequences absent from the table default to weight 1. Can be gzipped.",
                     "help_text": "The clustering/selection logic only ever sees this generic table -- it doesn't matter where the weights came from (e.g. a GTDB-metadata-derived translation, see --upstream). Omit entirely to treat every sequence as weight 1, which degrades gracefully to picking the longest sequence per (cluster, taxon) pair. If both this and --upstream are given, this file wins (with a warning), the same precedent as --taxonomy winning over embedded taxonomy text.",
                     "fa_icon": "fas fa-balance-scale"
                 },
@@ -322,8 +322,15 @@
                     "type": ["string", "integer"],
                     "pattern": "^\\s*(\\d+|all)(\\s*,\\s*(\\d+|all))*\\s*$",
                     "description": "Export reference FASTA files with at most this many sequences per species, e.g. `1,5,all` for one set of files per number, `all` meaning no limit.",
-                    "help_text": "Each number gives three gzipped FASTA files in `export/`: one for DADA2's `addSpecies()`, one for its `assignTaxonomy()`, and one keeping the original headers. Only sequences that passed every check are exported, cluster members inheriting their representative's verdict. Within a species, sequences are ranked by weight (see --sequence_weights) times length.",
+                    "help_text": "Each number gives four files in `export/`: three gzipped FASTA files, one for DADA2's `addSpecies()`, one for its `assignTaxonomy()` and one keeping the original headers, and a `*.names.txt` listing the names. Only sequences that passed every check are exported, cluster members inheriting their representative's verdict. Within a species, sequences are ranked by weight (see --sequence_weights) times length.",
                     "fa_icon": "fas fa-file-export"
+                },
+                "export_species_rank": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "description": "Position of the species in lineages without rank prefixes, for the `addSpecies()` export. Unset uses the depth of the deepest lineage.",
+                    "help_text": "Lineages with rank prefixes (`g__`, `s__`) need no setting. Without prefixes, the genus and species are the two ranks ending at this position, e.g. `7` for `Domain;Phylum;Class;Order;Family;Genus;Species`. Lineages shorter than this position get no `addSpecies()` record. Set it when the deepest lineage stops at the genus, otherwise the family and genus are exported as a species name.",
+                    "fa_icon": "fas fa-sort-numeric-down"
                 },
                 "run_reference": {
                     "type": "boolean",
