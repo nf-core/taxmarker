@@ -4,8 +4,8 @@ process SATIVAEPANG_MERGEFOLDS {
 
     conda "${moduleDir}/environment.yml"
     container "${ workflow.containerEngine in ['singularity', 'apptainer'] && !task.ext.singularity_pull_docker_container ?
-        'https://depot.galaxyproject.org/singularity/sativa-epang:0.10.2--py314hab16a5f_0' :
-        'quay.io/biocontainers/sativa-epang:0.10.2--py314hab16a5f_0' }"
+        'https://depot.galaxyproject.org/singularity/sativa-epang:0.10.3--py315hab16a5f_0' :
+        'quay.io/biocontainers/sativa-epang:0.10.3--py315hab16a5f_0' }"
 
     input:
     tuple val(meta), path(taskdirs, stageAs: "shard?/*")
@@ -19,10 +19,9 @@ process SATIVAEPANG_MERGEFOLDS {
 
     script:
     def prefix = task.ext.prefix ?: "${meta.id}"
+    // Shards placed disjoint folds, so merging their fold dirs gives one jplace per fold.
+    // Copy, not link: a link into a shard's work dir dangles when a container mounts only part of work/.
     """
-    # Each shard placed only the folds it was given, so merging every shard's fold
-    # contents lands one jplace per fold in any order. Copied, not linked: a link into
-    # a shard's work directory dangles when a container mounts only part of work/.
     mkdir "${prefix}.l1o_tasks"
     cp "\$(readlink -f shard1/*/manifest.json)" "${prefix}.l1o_tasks/manifest.json"
     for fold in shard*/*/fold_*; do

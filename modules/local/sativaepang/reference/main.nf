@@ -4,8 +4,8 @@ process SATIVAEPANG_REFERENCE {
 
     conda "${moduleDir}/environment.yml"
     container "${ workflow.containerEngine in ['singularity', 'apptainer'] && !task.ext.singularity_pull_docker_container ?
-        'https://depot.galaxyproject.org/singularity/sativa-epang:0.10.2--py314hab16a5f_0' :
-        'quay.io/biocontainers/sativa-epang:0.10.2--py314hab16a5f_0' }"
+        'https://depot.galaxyproject.org/singularity/sativa-epang:0.10.3--py315hab16a5f_0' :
+        'quay.io/biocontainers/sativa-epang:0.10.3--py315hab16a5f_0' }"
 
     input:
     tuple val(meta), path(alignment), path(taxonomy), val(taxcode)
@@ -23,8 +23,6 @@ process SATIVAEPANG_REFERENCE {
     script:
     def args = task.ext.args ?: ''
     def prefix = task.ext.prefix ?: "${meta.id}"
-    // -reftree/-refmodel hand off a tree built elsewhere (e.g. RAxML-NG) instead of
-    // running sativa-epang's own constrained RAxML search.
     def reftree_arg  = reftree  ? "-reftree ${reftree}"   : ''
     def refmodel_arg = refmodel ? "-refmodel ${refmodel}" : ''
     """

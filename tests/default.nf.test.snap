@@ -45,19 +45,19 @@
                     "python": "3.12.12"
                 },
                 "SATIVAEPANG_LOOPLACE": {
-                    "sativaepang": "0.10.2"
+                    "sativaepang": "0.10.3"
                 },
                 "SATIVAEPANG_LOOSCORE": {
-                    "sativaepang": "0.10.2"
+                    "sativaepang": "0.10.3"
                 },
                 "SATIVAEPANG_LOOTASKS": {
-                    "sativaepang": "0.10.2"
+                    "sativaepang": "0.10.3"
                 },
                 "SATIVAEPANG_MISREPORT": {
                     "python": "3.12.12"
                 },
                 "SATIVAEPANG_REFERENCE": {
-                    "sativaepang": "0.10.2"
+                    "sativaepang": "0.10.3"
                 },
                 "TAXONOMYTREE": {
                     "python": "3.12.12"
@@ -70,7 +70,7 @@
                     "python": "3.12.12"
                 },
                 "Workflow": {
-                    "nf-core/taxmarker": "v1.0.0"
+                    "nf-core/taxmarker": "v1.1.0"
                 }
             },
             [

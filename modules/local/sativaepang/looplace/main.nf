@@ -4,8 +4,8 @@ process SATIVAEPANG_LOOPLACE {
 
     conda "${moduleDir}/environment.yml"
     container "${ workflow.containerEngine in ['singularity', 'apptainer'] && !task.ext.singularity_pull_docker_container ?
-        'https://depot.galaxyproject.org/singularity/sativa-epang:0.10.2--py314hab16a5f_0' :
-        'quay.io/biocontainers/sativa-epang:0.10.2--py314hab16a5f_0' }"
+        'https://depot.galaxyproject.org/singularity/sativa-epang:0.10.3--py315hab16a5f_0' :
+        'quay.io/biocontainers/sativa-epang:0.10.3--py315hab16a5f_0' }"
 
     input:
     tuple val(meta), path(taskdir, stageAs: "input")
@@ -20,12 +20,9 @@ process SATIVAEPANG_LOOPLACE {
     script:
     def args = task.ext.args ?: ''
     def prefix = task.ext.prefix ?: "${meta.id}"
+    // loo-place writes into every fold, so work in a private dir.
+    // Fold inputs are symlinked (near-full alignments) and the links removed afterwards: a link into lootasks' work dir dangles when a container mounts only part of work/.
     """
-    # loo-place writes into every fold, so it works in a private directory, not the
-    # read-only staged input. The fold inputs are linked, not copied (near-full alignments
-    # per fold), and the links removed afterwards: looscore reads only manifest.json and
-    # the placements, and a link into lootasks' work directory dangles when a container
-    # mounts only part of work/.
     mkdir "${prefix}.l1o_tasks"
     cp "\$(readlink -f input/manifest.json)" "${prefix}.l1o_tasks/manifest.json"
     for fold in input/fold_*; do
