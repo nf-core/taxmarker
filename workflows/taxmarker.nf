@@ -276,8 +276,6 @@ workflow TAXMARKER {
     // Skipping this leaves a taxonomy-resolution/alignment/prefilter QC run; the
     // cleaned alignment and taxonomy are published by whichever module made them last.
     //
-    // TODO: expose a pre-built reference tree and model (the two [] arguments).
-    //
     if (!raxmlng_model?.trim()) {
         error("--raxmlng_model must not be empty: name a RAxML-NG model, for example GTR+G4, or DNA to select one.")
     }
@@ -291,7 +289,7 @@ workflow TAXMARKER {
     def ch_sativa_mislabels
     def run_sativa = !skip_sativa
     if (run_sativa) {
-        SWF_SATIVA(ch_for_sativa, taxcode, raxmlng_model, run_divided_tree_search, folds_per_job, [], [])
+        SWF_SATIVA(ch_for_sativa, taxcode, raxmlng_model, run_divided_tree_search, folds_per_job)
         ch_sativa_mislabels = SWF_SATIVA.out.mislabels
     } else {
         ch_sativa_mislabels = channel.empty()

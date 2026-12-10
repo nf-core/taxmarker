@@ -50,12 +50,6 @@ workflow SATIVA {
 
     folds_per_job // value:   folds each leave-one-out placement job places, or null for all in one
 
-    ch_ref_tree   // channel: [ val(meta), path(tree.nwk) ]
-                  //   Not yet used; pass [].
-
-    ch_ref_model  // channel: [ val(meta), path(model.txt) ]
-                  //   Not yet used; pass [].
-
     main:
     // ── Phase 1: Reference tree construction ───────────────────────────────────
     //
@@ -63,10 +57,6 @@ workflow SATIVA {
     // with that tree as a topology constraint, under raxmlng_model; "DNA" runs
     // RAxML-NG's own automatic model testing (MOOSE) first.
 
-    // TODO: give externally supplied ch_ref_tree / ch_ref_model precedence over what
-    // we just built, once main.nf actually exposes a way to pass them in (currently
-    // always called with `[]`, so mixing them in here would inject a spurious
-    // empty-list item into the channel).
     TAXONOMY2PHYLOGENY(
         ch_input.map { meta, taxonomy, alignment -> [ meta, taxonomy, alignment, raxmlng_model ] },
         divided_tree_search

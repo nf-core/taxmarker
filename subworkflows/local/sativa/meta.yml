@@ -49,18 +49,6 @@ input:
         How many leave-one-out folds each placement job places; null or empty puts
         them all in one job. The job count follows from the fold count, and the
         results are merged before scoring, so the output does not depend on it.
-  - ch_ref_tree:
-      type: file
-      description: |
-        Pre-built reference tree. Not yet honoured; pass an empty list.
-        Structure: [ val(meta), path(tree) ]
-      pattern: "*.{nwk,newick}"
-  - ch_ref_model:
-      type: file
-      description: |
-        RAxML-NG model matching ch_ref_tree. Not yet honoured; pass an empty list.
-        Structure: [ val(meta), path(model) ]
-      pattern: "*.{txt,bestModel}"
 output:
   - mislabels:
       type: file
