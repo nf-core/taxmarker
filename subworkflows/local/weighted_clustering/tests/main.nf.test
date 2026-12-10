@@ -22,10 +22,9 @@ nextflow_workflow {
                 seq.text = '>SeqA1\\n' + ('ACGTACGATCGATCGATCGATCGA' * 3) + '\\n' +
                     '>SeqA2\\n' + ('ACGTACGATCGATCGATCGATCGA' * 3) + '\\n' +
                     '>SeqB\\n' + ('TTTTGGGGCCCCAAAA' * 3) + '\\n'
-                input[0] = Channel.of(file(tax.toString()))
-                input[1] = Channel.of(file(seq.toString()))
-                input[2] = Channel.value([ [] ])
-                input[3] = null
+                input[0] = Channel.of([ [ id:'test' ], file(tax.toString()), file(seq.toString()) ])
+                input[1] = Channel.value([ [] ])
+                input[2] = null
                 """
             }
         }
@@ -33,10 +32,12 @@ nextflow_workflow {
         then {
             assert workflow.success
 
-            def taxonomy  = path(workflow.out.taxonomy[0]).text
-            def sequences = path(workflow.out.sequences[0]).text
+            def taxonomy  = path(workflow.out.representatives[0][1]).text
+            def sequences = path(workflow.out.representatives[0][2]).text
 
             assertAll(
+                { assert workflow.out.representatives[0][0] == [ id:'test' ] },
+                { assert workflow.out.selection[0][0] == [ id:'test' ] },
                 // SeqA1/SeqA2 are byte-identical -- exactly one survives.
                 { assert (sequences.contains('>SeqA1') ^ sequences.contains('>SeqA2')) },
                 { assert sequences.contains('>SeqB') },
@@ -58,10 +59,9 @@ nextflow_workflow {
                     '>SeqDrop\\nTTTTGGGGCCCCAAAATTTTGGGG\\n'
                 def weights = File.createTempFile('test', '.weights.tsv')
                 weights.text = 'SeqKeep\\t50\\n' + 'SeqDrop\\t-100\\n'
-                input[0] = Channel.of(file(tax.toString()))
-                input[1] = Channel.of(file(seq.toString()))
-                input[2] = Channel.value([ file(weights.toString()) ])
-                input[3] = 0.0
+                input[0] = Channel.of([ [ id:'test' ], file(tax.toString()), file(seq.toString()) ])
+                input[1] = Channel.value([ file(weights.toString()) ])
+                input[2] = 0.0
                 """
             }
         }
@@ -69,10 +69,12 @@ nextflow_workflow {
         then {
             assert workflow.success
 
-            def taxonomy  = path(workflow.out.taxonomy[0]).text
-            def sequences = path(workflow.out.sequences[0]).text
+            def taxonomy  = path(workflow.out.representatives[0][1]).text
+            def sequences = path(workflow.out.representatives[0][2]).text
 
             assertAll(
+                { assert workflow.out.representatives[0][0] == [ id:'test' ] },
+                { assert workflow.out.selection[0][0] == [ id:'test' ] },
                 { assert sequences.contains('>SeqKeep') },
                 { assert !sequences.contains('>SeqDrop') },
                 { assert taxonomy.contains('SeqKeep') },

@@ -44,7 +44,7 @@ nextflow_process {
                 def mis = file("\${dir}/mislabels.tsv")
                 mis.text = 'seq_name\\toriginal_label\\tpredicted_label\\tlwr\\toriginal_label_exclusion\\tmismatch_rank\\tmethod\\n' +
                     "RS_X_F\\t\${X}\\t\${Y}\\t1.0\\t1.0\\t7\\tsativa\\n"
-                input[0] = [ [ id:'export_test' ], seqs, tax, sel, verified, mis ]
+                input[0] = [ [ id:'export_test' ], seqs, tax, sel, verified, [], mis ]
                 input[1] = [ 1, 3, 'all' ]
                 input[2] = ''
                 """
@@ -89,6 +89,9 @@ nextflow_process {
                     '>Bacteria;P;C;O;F;Gx;Gx alpha;',
                     '>Bacteria;P;C;O;F;Hy;beta;',
                 ] },
+
+                // No alignment, no reference set.
+                { assert process.out.reference.isEmpty() },
             )
         }
 
@@ -111,7 +114,7 @@ nextflow_process {
                 sel.text = 'cluster_id\\ttaxon\\tseq_name\\tlength\\tweight\\tscore\\tis_representative\\n' +
                     "1\\t\${T}\\tT_a\\t100\\t1.0\\t0\\tFalse\\n" +
                     "1\\t\${T}\\tT_b\\t100\\t1.0\\t0\\tTrue\\n"
-                input[0] = [ [ id:'export_test' ], seqs, tax, sel, tax, [] ]
+                input[0] = [ [ id:'export_test' ], seqs, tax, sel, tax, [], [] ]
                 input[1] = [ 1 ]
                 input[2] = ''
                 """
@@ -143,7 +146,7 @@ nextflow_process {
                 sel.text = 'cluster_id\\ttaxon\\tseq_name\\tlength\\tweight\\tscore\\tis_representative\\n' +
                     "1\\t\${T}\\tT_a\\t100\\t1.000004\\t0\\tFalse\\n" +
                     "1\\t\${T}\\tT_b\\t100\\t1.0\\t0\\tTrue\\n"
-                input[0] = [ [ id:'export_test' ], seqs, tax, sel, tax, [] ]
+                input[0] = [ [ id:'export_test' ], seqs, tax, sel, tax, [], [] ]
                 input[1] = [ 1 ]
                 input[2] = ''
                 """
@@ -176,7 +179,7 @@ nextflow_process {
                 sel.text = 'cluster_id\\ttaxon\\tseq_name\\tlength\\tweight\\tscore\\tis_representative\\n' +
                     "1\\t\${T}\\tT_rep\\t1469\\t1.0\\t0\\tTrue\\n" +
                     "1\\t\${T}\\tT_mem\\t1466\\t1.002047\\t0\\tFalse\\n"
-                input[0] = [ [ id:'export_test' ], seqs, tax, sel, tax, [] ]
+                input[0] = [ [ id:'export_test' ], seqs, tax, sel, tax, [], [] ]
                 input[1] = [ 1 ]
                 input[2] = ''
                 """
@@ -205,7 +208,7 @@ nextflow_process {
                 def mis = file("\${dir}/mislabels.tsv")
                 mis.text = 'seq_name\\toriginal_label\\tpredicted_label\\tlwr\\toriginal_label_exclusion\\tmismatch_rank\\tmethod\\n' +
                     "Z_flagged\\t\${Z}\\t\${Z}\\t1.0\\t1.0\\t4\\tsativa\\n"
-                input[0] = [ [ id:'export_test' ], seqs, tax, [], tax, mis ]
+                input[0] = [ [ id:'export_test' ], seqs, tax, [], tax, [], mis ]
                 input[1] = [ 1 ]
                 input[2] = ''
                 """
@@ -237,7 +240,7 @@ nextflow_process {
                 seqs.text = taxa.keySet().collect { n -> ">\${n}\\nACGT\\n" }.join('')
                 def tax = file("\${dir}/checked.tax")
                 tax.text = taxa.collect { n, t -> "\${n}\\t\${t}\\n" }.join('')
-                input[0] = [ [ id:'export_test' ], seqs, tax, [], tax, [] ]
+                input[0] = [ [ id:'export_test' ], seqs, tax, [], tax, [], [] ]
                 input[1] = [ 1 ]
                 input[2] = ''
                 """
@@ -272,7 +275,7 @@ nextflow_process {
                 seqs.text = taxa.keySet().collect { n -> ">\${n}\\nACGT\\n" }.join('')
                 def tax = file("\${dir}/checked.tax")
                 tax.text = taxa.collect { n, t -> "\${n}\\t\${t}\\n" }.join('')
-                input[0] = [ [ id:'export_test' ], seqs, tax, [], tax, [] ]
+                input[0] = [ [ id:'export_test' ], seqs, tax, [], tax, [], [] ]
                 input[1] = [ 1 ]
                 input[2] = ''
                 """
@@ -317,7 +320,7 @@ nextflow_process {
                 seqs.text = taxa.keySet().collect { n -> ">\${n}\\nACGT\\n" }.join('')
                 def tax = file("\${dir}/checked.tax")
                 tax.text = taxa.collect { n, t -> "\${n}\\t\${t}\\n" }.join('')
-                input[0] = [ [ id:'export_test' ], seqs, tax, [], tax, [] ]
+                input[0] = [ [ id:'export_test' ], seqs, tax, [], tax, [], [] ]
                 input[1] = [ 1 ]
                 input[2] = '7'
                 """
@@ -352,7 +355,7 @@ nextflow_process {
                 seqs.text = taxa.keySet().collect { n -> ">\${n}\\nACGT\\n" }.join('')
                 def tax = file("\${dir}/checked.tax")
                 tax.text = taxa.collect { n, t -> "\${n}\\t\${t}\\n" }.join('')
-                input[0] = [ [ id:'export_test' ], seqs, tax, [], tax, [] ]
+                input[0] = [ [ id:'export_test' ], seqs, tax, [], tax, [], [] ]
                 input[1] = [ 1 ]
                 input[2] = '4'
                 """
@@ -370,6 +373,149 @@ nextflow_process {
 
     }
 
+    test("with an alignment, the one-per-species set is written as its rows of the verified taxonomy and the alignment") {
+
+        when {
+            process {
+                """
+                def dir = file("\${workDir}/exportreference_reference")
+                dir.mkdirs()
+                def taxa = [ Seq1: 'Bacteria;T1', Seq10: 'Bacteria;T1', xSeq1: 'Bacteria;T2', Seq3: 'Bacteria;T3' ]
+                def seqs = file("\${dir}/input.fna")
+                seqs.text = '>Seq1\\nACGTACGT\\n>Seq10\\nACGT\\n>xSeq1\\nACGT\\n>Seq3\\nACGT\\n'
+                def tax = file("\${dir}/checked.tax")
+                tax.text = taxa.collect { n, t -> "\${n}\\t\${t}\\n" }.join('')
+                // Not in taxonomy order; Seq1 is a substring of Seq10 and xSeq1.
+                def aln = file("\${dir}/verified.fasta")
+                aln.text = ['xSeq1', 'Seq10', 'Seq3', 'Seq1'].collect { n -> ">\${n} desc\\nAC-GT\\nTTAA--\\n" }.join('')
+                input[0] = [ [ id:'export_test' ], seqs, tax, [], tax, aln, [] ]
+                input[1] = [ 1 ]
+                input[2] = ''
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def taxonomy  = path(process.out.reference[0][1]).readLines()
+            def alignment = path(process.out.reference[0][2]).readLines()
+
+            assertAll(
+                { assert path(process.out.names[0][1]).readLines() == [ 'Seq1', 'xSeq1', 'Seq3' ] },
+                // In the order of the verified taxonomy and of the alignment.
+                { assert taxonomy == [ 'Seq1\tBacteria;T1', 'xSeq1\tBacteria;T2', 'Seq3\tBacteria;T3' ] },
+                // Sequence lines are copied as they are, gaps included.
+                { assert alignment == [ '>xSeq1 desc', 'AC-GT', 'TTAA--', '>Seq3 desc', 'AC-GT', 'TTAA--', '>Seq1 desc', 'AC-GT', 'TTAA--' ] },
+            )
+        }
+
+    }
+
+    test("with an alignment, a flagged or unverified representative is left out of the reference set") {
+
+        when {
+            process {
+                """
+                def dir = file("\${workDir}/exportreference_reference_flagged")
+                dir.mkdirs()
+                // T1: its best sequence is flagged, so the next one stands for it. T2: its only
+                // sequence is flagged. T3: its only sequence never reached the last step.
+                def taxa = [ Flag1: 'Bacteria;T1', Next1: 'Bacteria;T1', Flag2: 'Bacteria;T2', Unver3: 'Bacteria;T3' ]
+                def seqs = file("\${dir}/input.fna")
+                seqs.text = '>Flag1\\nACGTACGT\\n>Next1\\nACGT\\n>Flag2\\nACGT\\n>Unver3\\nACGT\\n'
+                def tax = file("\${dir}/checked.tax")
+                tax.text = taxa.collect { n, t -> "\${n}\\t\${t}\\n" }.join('')
+                def verified = file("\${dir}/verified.tax")
+                verified.text = ['Flag1', 'Next1', 'Flag2'].collect { n -> "\${n}\\t\${taxa[n]}\\n" }.join('')
+                def aln = file("\${dir}/verified.fasta")
+                aln.text = ['Flag1', 'Next1', 'Flag2'].collect { n -> ">\${n}\\nAC-GT\\n" }.join('')
+                def mis = file("\${dir}/mislabels.tsv")
+                mis.text = 'seq_name\\toriginal_label\\tpredicted_label\\tlwr\\toriginal_label_exclusion\\tmismatch_rank\\tmethod\\n' +
+                    ['Flag1', 'Flag2'].collect { n -> "\${n}\\t\${taxa[n]}\\tBacteria;T9\\t1.0\\t1.0\\t2\\tsativa\\n" }.join('')
+                input[0] = [ [ id:'export_test' ], seqs, tax, [], verified, aln, mis ]
+                input[1] = [ 1 ]
+                input[2] = ''
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert path(process.out.reference[0][1]).readLines() == [ 'Next1\tBacteria;T1' ] },
+                { assert path(process.out.reference[0][2]).readLines() == [ '>Next1', 'AC-GT' ] },
+                { assert path(process.out.names[0][1]).readLines() == [ 'Next1' ] },
+            )
+        }
+
+    }
+
+    test("when no sequence passes, every export and the reference set are written empty") {
+
+        when {
+            process {
+                """
+                def dir = file("\${workDir}/exportreference_none")
+                dir.mkdirs()
+                def seqs = file("\${dir}/input.fna")
+                seqs.text = '>A\\nACGT\\n>B\\nACGT\\n'
+                def tax = file("\${dir}/checked.tax")
+                tax.text = 'A\\tBacteria;X\\nB\\tBacteria;Y\\n'
+                def verified = file("\${dir}/verified.tax")
+                verified.text = ''
+                def aln = file("\${dir}/verified.fasta")
+                aln.text = ''
+                input[0] = [ [ id:'export_test' ], seqs, tax, [], verified, aln, [] ]
+                input[1] = [ 1, 'all' ]
+                input[2] = ''
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def gz = { ch -> ch[0][1].collect { f -> path(f).linesGzip } }
+            assertAll(
+                { assert gz(process.out.general) == [ [], [] ] },
+                { assert gz(process.out.addspecies) == [ [], [] ] },
+                { assert gz(process.out.assigntaxonomy) == [ [], [] ] },
+                { assert process.out.names[0][1].collect { f -> path(f).readLines() } == [ [], [] ] },
+                { assert path(process.out.warnings[0][1]).text == '' },
+                { assert path(process.out.reference[0][1]).text == '' },
+                { assert path(process.out.reference[0][2]).text == '' },
+            )
+        }
+
+    }
+
+    test("a name of the one-per-species set missing from the alignment fails") {
+
+        when {
+            process {
+                """
+                def dir = file("\${workDir}/exportreference_missing")
+                dir.mkdirs()
+                def seqs = file("\${dir}/input.fna")
+                seqs.text = '>A\\nACGT\\n>B\\nACGT\\n'
+                def tax = file("\${dir}/checked.tax")
+                tax.text = 'A\\tBacteria;X\\nB\\tBacteria;Y\\n'
+                def aln = file("\${dir}/verified.fasta")
+                aln.text = '>A\\nACGT\\n'
+                input[0] = [ [ id:'export_test' ], seqs, tax, [], tax, aln, [] ]
+                input[1] = [ 1 ]
+                input[2] = ''
+                """
+            }
+        }
+
+        then {
+            assert process.failed
+            assert process.errorReport.contains('Not in the alignment: B')
+        }
+
+    }
+
     test("weight x length ranking - stub") {
 
         options "-stub"
@@ -377,8 +523,8 @@ nextflow_process {
         when {
             process {
                 """
-                def (seqs, tax) = ['input.fna', 'checked.tax'].collect { n -> def f = file("\${workDir}/\${n}"); f.text = ''; f }
-                input[0] = [ [ id:'export_test' ], seqs, tax, [], tax, [] ]
+                def (seqs, tax, aln) = ['input.fna', 'checked.tax', 'verified.fasta'].collect { n -> def f = file("\${workDir}/\${n}"); f.text = ''; f }
+                input[0] = [ [ id:'export_test' ], seqs, tax, [], tax, aln, [] ]
                 input[1] = [ 1, 5, 'all' ]
                 input[2] = ''
                 """

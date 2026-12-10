@@ -59,6 +59,15 @@
                     ]
                 ],
                 "5": [
+                    [
+                        {
+                            "id": "export_test"
+                        },
+                        "export_test.reference.tax:md5,d41d8cd98f00b204e9800998ecf8427e",
+                        "export_test.reference.fasta:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "6": [
                     "versions.yml:md5,63ad93552ffaf5bef21f5a7e437c8aca"
                 ],
                 "addspecies": [
@@ -109,6 +118,15 @@
                         ]
                     ]
                 ],
+                "reference": [
+                    [
+                        {
+                            "id": "export_test"
+                        },
+                        "export_test.reference.tax:md5,d41d8cd98f00b204e9800998ecf8427e",
+                        "export_test.reference.fasta:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
                 "versions": [
                     "versions.yml:md5,63ad93552ffaf5bef21f5a7e437c8aca"
                 ],
@@ -122,10 +140,10 @@
                 ]
             }
         ],
-        "timestamp": "2026-09-29T17:00:40.14928534",
+        "timestamp": "2026-12-08T09:03:54.292029",
         "meta": {
-            "nf-test": "0.9.4",
-            "nextflow": "26.04.6"
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
         }
     }
 }

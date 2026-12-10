@@ -30,17 +30,11 @@ include { RAXTAXFILTER  } from '../../../modules/local/raxtaxfilter/main'
 workflow RAXTAX_PREFILTER {
 
     take:
-    ch_taxonomy  // channel: taxonomy file (seq_name<TAB>rank1;rank2;...)
-    ch_sequences // channel: unaligned sequences file, already normalised to FASTA by the caller
+    ch_input // channel: [ val(meta), path(taxonomy), path(sequences) ]; taxonomy is seq_name<TAB>rank1;rank2;..., sequences unaligned FASTA, already normalised by the caller
 
     main:
-    // Give both inputs a shared meta so they can be joined back together below;
-    // matches the fixed 'user-alignment' id used throughout subworkflows/local/sativa.
-    def ch_meta_taxonomy    = ch_taxonomy.map  { [ [ id: 'user-alignment' ], it ] }
-    def ch_meta_sequences   = ch_sequences.map { [ [ id: 'user-alignment' ], it ] }
-
     // Rewrite headers to raxtax's `>id;tax=<lineage>;` form.
-    RAXTAXFORMAT(ch_meta_sequences.join(ch_meta_taxonomy))
+    RAXTAXFORMAT(ch_input.map { meta, tax, seq -> [ meta, seq, tax ] })
     def ch_raxtax_fasta = RAXTAXFORMAT.out.fasta
 
     // Self-classification: database and query are the same file. --skip-exact-matches
@@ -49,13 +43,10 @@ workflow RAXTAX_PREFILTER {
     RAXTAX(ch_raxtax_fasta, ch_raxtax_fasta.map { _meta, fasta -> fasta })
 
     RAXTAXFILTER(
-        RAXTAX.out.out
-            .join(ch_meta_taxonomy)
-            .join(ch_meta_sequences)
+        RAXTAX.out.out.join(ch_input)
     )
 
     emit:
-    taxonomy  = RAXTAXFILTER.out.taxonomy.map  { _meta, tax -> tax }  // channel: taxonomy file, sequences NOT flagged by raxtax
-    sequences = RAXTAXFILTER.out.alignment.map { _meta, seq -> seq }  // channel: sequences file, sequences NOT flagged by raxtax
-    mislabels = RAXTAXFILTER.out.mislabels                            // [ meta, tsv ]  raxtax-flagged sequences, method=raxtax
+    kept      = RAXTAXFILTER.out.taxonomy.join(RAXTAXFILTER.out.alignment) // channel: [ val(meta), path(taxonomy), path(sequences) ], sequences NOT flagged by raxtax
+    mislabels = RAXTAXFILTER.out.mislabels                                 // channel: [ val(meta), path(tsv) ], raxtax-flagged sequences, method=raxtax
 }

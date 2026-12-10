@@ -31,19 +31,16 @@ include { SATIVAEPANG_MISREPORT   } from '../../../modules/local/sativaepang/mis
 workflow SATIVA {
 
     take:
-    ch_taxonomy   // channel: [ val(meta), path(taxonomy.tsv) ]
-                  //   Tab-separated: seq_name <TAB> Kingdom;Phylum;Class;...
+    ch_input      // channel: [ val(meta), path(taxonomy.tsv), path(alignment) ]
+                  //   taxonomy: tab-separated, seq_name <TAB> Kingdom;Phylum;Class;...
                   //   The taxonomic code (BAC/BOT/ZOO/VIR) is the first token.
                   //   CHECKNAMECONSISTENCY (workflows/taxmarker.nf) has already verified
-                  //   this names the same sequences as ch_alignment and rewritten any
+                  //   this names the same sequences as the alignment and rewritten any
                   //   problematic characters (e.g. parens) by the time it gets here.
-
-    ch_alignment  // channel: [ val(meta), path(alignment) ]
-                  //   Aligned, labeled sequences in FASTA format -- normalised to
+                  //   alignment: aligned, labeled sequences in FASTA format -- normalised to
                   //   FASTA and, if it arrived unaligned, aligned via hmmalign or MAFFT, both
                   //   by the caller (workflows/taxmarker.nf; see EMBOSS_SEQRET and
                   //   ENSURE_ALIGNED there) before this subworkflow ever sees it.
-                  //   Sequence IDs must match the first column of ch_taxonomy.
 
     taxcode       // value:   sativa-epang taxonomic code: bac/bot/zoo/vir
 
@@ -53,46 +50,27 @@ workflow SATIVA {
 
     folds_per_job // value:   folds each leave-one-out placement job places, or null for all in one
 
-    ch_ref_tree   // channel: [ val(meta), path(tree.nwk) ]
-                  //   Not yet used; pass [].
-
-    ch_ref_model  // channel: [ val(meta), path(model.txt) ]
-                  //   Not yet used; pass [].
-
     main:
-    def ch_alignment_meta = ch_alignment.map { [ [ id: 'user-alignment' ], it ] }
-
     // ── Phase 1: Reference tree construction ───────────────────────────────────
     //
     // Build a multifurcating guide tree from taxonomy strings, then run RAxML-NG
     // with that tree as a topology constraint, under raxmlng_model; "DNA" runs
     // RAxML-NG's own automatic model testing (MOOSE) first.
 
-    // TODO: give externally supplied ch_ref_tree / ch_ref_model precedence over what
-    // we just built, once main.nf actually exposes a way to pass them in (currently
-    // always called with `[]`, so mixing them in here would inject a spurious
-    // empty-list item into the channel).
-    def ch_taxonomy_meta = ch_taxonomy.map { [ [ id: 'user-alignment' ], it ] }
     TAXONOMY2PHYLOGENY(
-        ch_taxonomy_meta
-            .join(ch_alignment_meta)
-            .map { meta, taxonomy, alignment -> [ meta, taxonomy, alignment, raxmlng_model ] },
+        ch_input.map { meta, taxonomy, alignment -> [ meta, taxonomy, alignment, raxmlng_model ] },
         divided_tree_search
     )
-
-    def ch_tree  = TAXONOMY2PHYLOGENY.out.tree
-    def ch_model = TAXONOMY2PHYLOGENY.out.model
 
     // ── Phase 2: sativa-epang reference + leave-one-out scatter ────────────────
     //
     // Hand the RAxML-NG tree+model to sativa-epang via -reftree/-refmodel, skipping
     // its own constrained RAxML search entirely. Joined by meta.id (not paired
     // positionally), since -reftree/-refmodel carry no meta of their own.
-    def ch_reference_input = ch_alignment_meta
-        .join(ch_taxonomy_meta)
-        .map { meta, alignment, taxonomy -> [ meta, alignment, taxonomy, taxcode ] }
-        .join(ch_tree)
-        .join(ch_model)
+    def ch_reference_input = ch_input
+        .map { meta, taxonomy, alignment -> [ meta, alignment, taxonomy, taxcode ] }
+        .join(TAXONOMY2PHYLOGENY.out.tree)
+        .join(TAXONOMY2PHYLOGENY.out.model)
     // ch_reference_input: [ meta, alignment, taxonomy, taxcode, reftree, refmodel ]
 
     SATIVAEPANG_REFERENCE(
@@ -168,6 +146,4 @@ workflow SATIVA {
     emit:
     mislabels = SATIVAEPANG_MISREPORT.out.mislabels // [ meta, tsv ]  putative mislabels, ranked
     summary   = SATIVAEPANG_MISREPORT.out.summary   // [ meta, txt ]  run statistics
-    tree      = ch_tree                            // [ meta, nwk ]  reference tree (cache for reuse)
-    model     = ch_model                           // [ meta, txt ]  RAxML-NG model  (cache for reuse)
 }

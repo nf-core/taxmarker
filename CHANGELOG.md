@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Changed`
 
+- [#138](https://github.com/nf-core/taxmarker/pull/138) Taxonomy and sequences travel through the workflow and its subworkflows as one `[ meta, taxonomy, sequences ]` tuple, instead of two channels paired again before most steps, and `EXPORTREFERENCE` writes the one-per-species taxonomy and alignment for `--run_reference` itself, replacing the `KEEPNAMES` step. The `SATIVA` subworkflow no longer emits its tree and model, which nothing read. Results and file names do not change (by @Aaramis)
+
 ### `Fixed`
 
 ### `Dependencies`

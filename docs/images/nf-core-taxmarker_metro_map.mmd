@@ -64,7 +64,6 @@
 %%metro process: sepangloo | SATIVAEPANG_(LOOTASKS|LOOPLACE|MERGEFOLDS)
 %%metro process: sepangreport | SATIVAEPANG_(LOOSCORE|MISREPORT)
 %%metro process: exportreference | EXPORTREFERENCE
-%%metro process: keepnames | KEEPNAMES
 %%metro process: raxmlngref | TAXONOMY2PHYLOGENY_REFERENCE:RAXMLNG_SEARCH
 %%metro process: refdivided | TAXONOMY2PHYLOGENY_REFERENCE:DIVIDED_TREE_SEARCH:.*
 %%metro process: multiqc | MULTIQC
@@ -136,13 +135,12 @@ graph LR
     subgraph export [Reference export]
         exportreference[EXPORTREFERENCE]
         ref_out[ ]
-        keepnames[KEEPNAMES]
         raxmlngref[RAxML-NG]
         refdivided[DIVIDED_TREE_SEARCH]
         ref_tree_out[ ]
         exportreference -->|main| ref_out
-        keepnames -->|main| raxmlngref
-        keepnames -->|divided| refdivided
+        exportreference -->|main| raxmlngref
+        exportreference -->|divided| refdivided
         raxmlngref -->|main| ref_tree_out
         refdivided -->|divided| ref_tree_out
     end
@@ -160,5 +158,4 @@ graph LR
     gapfilter -->|main| taxonomytree
     profilecover -->|unaligned| taxonomytree
     sepangreport -->|main| exportreference
-    exportreference -->|main| keepnames
     exportreference -->|main| multiqc

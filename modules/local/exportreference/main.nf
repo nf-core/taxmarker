@@ -8,7 +8,7 @@ process EXPORTREFERENCE {
         'quay.io/biocontainers/biopython:1.84' }"
 
     input:
-    tuple val(meta), path(sequences), path(taxonomy), path(selection), path(verified, stageAs: 'verified/*'), path(mislabels)
+    tuple val(meta), path(sequences), path(taxonomy), path(selection), path(verified, stageAs: 'verified/*'), path(alignment, stageAs: 'alignment/*'), path(mislabels)
     val(counts)
     val(species_rank)
 
@@ -18,6 +18,7 @@ process EXPORTREFERENCE {
     tuple val(meta), path("*.general.fna.gz"),        emit: general
     tuple val(meta), path("*.names.txt"),             emit: names
     tuple val(meta), path("*.warnings.txt"),          emit: warnings
+    tuple val(meta), path("*.reference.tax"), path("*.reference.fasta"), emit: reference, optional: true
     path "versions.yml",                              emit: versions, topic: versions
 
     when:
@@ -28,8 +29,9 @@ process EXPORTREFERENCE {
     // An absent optional path stages as an empty list, which is falsy.
     def selection_in = selection ? "${selection}" : ''
     def mislabels_in = mislabels ? "${mislabels}" : ''
+    def alignment_in = alignment ? "${alignment}" : ''
     """
-    exportreference.py "${sequences}" "${taxonomy}" "${selection_in}" "${verified}" "${mislabels_in}" \\
+    exportreference.py "${sequences}" "${taxonomy}" "${selection_in}" "${verified}" "${alignment_in}" "${mislabels_in}" \\
         "${prefix}" "${prefix}.warnings.txt" "${species_rank}" ${counts.join(' ')}
 
     cat <<-END_VERSIONS > versions.yml
@@ -44,7 +46,7 @@ process EXPORTREFERENCE {
     def names = counts.collect { n -> "${prefix}.${n == 'all' ? 'all' : 'n' + n}.names.txt" }.join(' ')
     """
     for f in ${files}; do echo -n | gzip > \$f; done
-    touch ${names} ${prefix}.warnings.txt
+    touch ${names} ${prefix}.warnings.txt${alignment ? " ${prefix}.reference.tax ${prefix}.reference.fasta" : ''}
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
         python: \$(python3 --version | sed 's/Python //')

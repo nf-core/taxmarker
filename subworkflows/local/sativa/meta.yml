@@ -22,19 +22,12 @@ components:
   - sativaepang/looscore
   - sativaepang/misreport
 input:
-  - ch_taxonomy:
+  - ch_input:
       type: file
       description: |
-        Reference taxonomy, one sequence per line, naming the same sequences as
-        ch_alignment.
-        Structure: [ val(meta), path(taxonomy) ]
-      pattern: "*.{tsv,tax,txt}"
-  - ch_alignment:
-      type: file
-      description: |
-        Aligned, labelled sequences in FASTA, already normalised by the caller.
-        Structure: [ val(meta), path(alignment) ]
-      pattern: "*.{fa,fasta,fna,mfa}"
+        Reference taxonomy, one sequence per line, and the aligned, labelled
+        sequences it names, in FASTA, already normalised by the caller.
+        Structure: [ val(meta), path(taxonomy), path(alignment) ]
   - taxcode:
       type: string
       description: |
@@ -56,18 +49,6 @@ input:
         How many leave-one-out folds each placement job places; null or empty puts
         them all in one job. The job count follows from the fold count, and the
         results are merged before scoring, so the output does not depend on it.
-  - ch_ref_tree:
-      type: file
-      description: |
-        Pre-built reference tree. Not yet honoured; pass an empty list.
-        Structure: [ val(meta), path(tree) ]
-      pattern: "*.{nwk,newick}"
-  - ch_ref_model:
-      type: file
-      description: |
-        RAxML-NG model matching ch_ref_tree. Not yet honoured; pass an empty list.
-        Structure: [ val(meta), path(model) ]
-      pattern: "*.{txt,bestModel}"
 output:
   - mislabels:
       type: file
@@ -81,18 +62,6 @@ output:
         Run statistics: sequences scored, threshold, putative mislabels.
         Structure: [ val(meta), path(txt) ]
       pattern: "*.summary.txt"
-  - tree:
-      type: file
-      description: |
-        The reference phylogeny built for the placement, for reuse.
-        Structure: [ val(meta), path(tree) ]
-      pattern: "*.raxml.bestTree"
-  - model:
-      type: file
-      description: |
-        RAxML-NG model matching tree, for reuse.
-        Structure: [ val(meta), path(model) ]
-      pattern: "*.raxml.bestModel"
 authors:
   - "@erikrikarddaniel"
   - "@Aaramis"

@@ -15,16 +15,12 @@ components:
   - weightfilter
   - clusterselect
 input:
-  - ch_taxonomy:
+  - ch_input:
       type: file
       description: |
-        Tab-separated declared taxonomy labels (seq_name<TAB>rank1;rank2;...)
-        Structure: path(taxonomy)
-  - ch_sequences:
-      type: file
-      description: |
-        Unaligned, labeled sequences in FASTA format (same sequences named in taxonomy)
-        Structure: path(sequences)
+        Tab-separated declared taxonomy labels (seq_name<TAB>rank1;rank2;...) and the
+        unaligned, labeled sequences they name, in FASTA format
+        Structure: [ val(meta), path(taxonomy), path(sequences) ]
   - ch_sequence_weights:
       type: value
       description: |
@@ -35,16 +31,18 @@ input:
       type: value
       description: Absolute weight cutoff, or null/empty to skip it.
 output:
-  - taxonomy:
+  - representatives:
       type: file
       description: |
-        Declared taxonomy, restricted to the chosen representatives
-        Structure: path(taxonomy)
-  - sequences:
+        One sequence per (cluster, taxon) pair, and the declared taxonomy restricted
+        to them
+        Structure: [ val(meta), path(taxonomy), path(sequences) ]
+  - selection:
       type: file
       description: |
-        One sequence per (cluster, taxon) pair
-        Structure: path(sequences)
+        Per-sequence cluster, weight and representative table
+        Structure: [ val(meta), path(selection) ]
+      pattern: "*.selection.tsv"
 authors:
   - "@erikrikarddaniel"
 maintainers:

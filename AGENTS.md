@@ -91,10 +91,11 @@ main.nf
               │     (subworkflows/local/divided_tree_search/)
               ├── EXPORTREFERENCE       (modules/local/exportreference/) -- optional,
               │     --export_n_per_species to enable; exports the sequences that passed every
-              │     check, N per species, for DADA2 and similar classifiers
-              ├── KEEPNAMES / TAXONOMY2PHYLOGENY_REFERENCE (modules/local/keepnames/,
-              │     subworkflows/local/taxonomy2phylogeny/) -- optional, --run_reference to
-              │     enable; builds a reference tree from the one-per-species export
+              │     check, N per species, for DADA2 and similar classifiers; with
+              │     --run_reference it also writes the one-per-species taxonomy and alignment
+              ├── TAXONOMY2PHYLOGENY_REFERENCE (subworkflows/local/taxonomy2phylogeny/) --
+              │     optional, --run_reference to enable; builds a reference tree from the
+              │     one-per-species export
               └── MULTIQC               (modules/nf-core/multiqc/)
   └── PIPELINE_COMPLETION        (subworkflows/local/utils_nfcore_taxmarker_pipeline/main.nf)
         sends email / completion summary
@@ -111,6 +112,7 @@ filters still run as configured. See `README.md` for the full parameter list.
 - **Input**: No samplesheet -- `--sequences` (phylip/clustal/fasta, aligned or not) and an optional `--taxonomy` (TSV; derived from `--sequences` headers if omitted, GTDB-style). Validated implicitly by `RESOLVETAXONOMY`/`CHECKNAMECONSISTENCY`, not a JSON schema file.
 - **Params flow in as values**: `main.nf` passes `params.*` into `workflows/taxmarker.nf` through `take:`, and nothing below reads `params.*` directly.
   The one exception is `conf/modules.config`, which reads tool-tuning params for `ext.args`.
+- **Meta**: modules and subworkflows return their input meta unchanged. The workflow joins channels on it with `.join()`, so a module that changed it would make items disappear without an error.
 - **Parameter schema**: `nextflow_schema.json` defines all pipeline parameters and is used for CLI validation (via nf-schema plugin) and help text generation.
 - **Software versions**: Collected via a `channel.topic("versions")` stream and written to `pipeline_info/nf_core_taxmarker_software_mqc_versions.yml` for MultiQC.
 - **nf-core modules**: Modules under `modules/nf-core/` and subworkflows under `subworkflows/nf-core/` are managed by nf-core tools — do not edit them directly. Custom/local code goes in `subworkflows/local/`.
