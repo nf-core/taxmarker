@@ -36,6 +36,8 @@ nextflow_workflow {
             def sequences = path(workflow.out.representatives[0][2]).text
 
             assertAll(
+                { assert workflow.out.representatives[0][0] == [ id:'test' ] },
+                { assert workflow.out.selection[0][0] == [ id:'test' ] },
                 // SeqA1/SeqA2 are byte-identical -- exactly one survives.
                 { assert (sequences.contains('>SeqA1') ^ sequences.contains('>SeqA2')) },
                 { assert sequences.contains('>SeqB') },
@@ -71,6 +73,8 @@ nextflow_workflow {
             def sequences = path(workflow.out.representatives[0][2]).text
 
             assertAll(
+                { assert workflow.out.representatives[0][0] == [ id:'test' ] },
+                { assert workflow.out.selection[0][0] == [ id:'test' ] },
                 { assert sequences.contains('>SeqKeep') },
                 { assert !sequences.contains('>SeqDrop') },
                 { assert taxonomy.contains('SeqKeep') },

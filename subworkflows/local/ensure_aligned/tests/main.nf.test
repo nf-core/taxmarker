@@ -28,6 +28,7 @@ nextflow_workflow {
             def aligned = path(workflow.out.alignment_native[0][1]).text
 
             assertAll(
+                { assert workflow.out.alignment_native[0][0] == [ id:'test' ] },
                 // Content preserved exactly -- no HMM step should have run at all.
                 { assert aligned.contains('>SeqA') },
                 { assert aligned.contains('ACGTACGTAC') },
@@ -60,6 +61,7 @@ nextflow_workflow {
             }
 
             assertAll(
+                { assert workflow.out.alignment_from_hmm[0][0] == [ id:'test' ] },
                 { assert content.contains('>SeqA') },
                 { assert content.contains('>SeqB') },
                 { assert content.contains('>SeqC') },
@@ -104,6 +106,7 @@ nextflow_workflow {
             def ids = aligned.readLines().findAll { it.startsWith('>') }
 
             assertAll(
+                { assert workflow.out.alignment_from_hmm[0][0] == [ id:'test' ] },
                 { assert workflow.trace.tasks().findAll { it.name.contains('HMMER_HMMALIGN') }.size() == 3 },
                 { assert ids == ['>SeqA', '>SeqB', '>SeqC'] },
                 // Chunking must not change a character: same md5 as the unchunked run.
@@ -132,6 +135,7 @@ nextflow_workflow {
             def aligned = path(workflow.out.alignment_from_hmm[0][1])
 
             assertAll(
+                { assert workflow.out.alignment_from_hmm[0][0] == [ id:'test' ] },
                 { assert workflow.trace.tasks().findAll { it.name.contains('HMMER_HMMALIGN') }.size() == 2 },
                 { assert aligned.md5 == '3cd303f21b542cafeb9345a99e28bd8d' },
             )
@@ -160,6 +164,8 @@ nextflow_workflow {
             def widths = lines.join('\n').split('>').findAll { it.trim() }.collect { it.readLines().drop(1).join('').length() }
 
             assertAll(
+                // The output keeps the input's meta, not a chunk id or a hard-coded one.
+                { assert workflow.out.alignment_from_hmm[0][0] == [ id:'test' ] },
                 // 121 sequences, 10 per job: 13 chunks, the last one holding a single sequence.
                 { assert workflow.trace.tasks().findAll { it.name.contains('HMMER_HMMALIGN') }.size() == 13 },
                 // Chunk boundaries (10|11) and the one-sequence last chunk, in input order.
@@ -196,6 +202,7 @@ nextflow_workflow {
             def widths = lines.join('\n').split('>').findAll { it.trim() }.collect { it.readLines().drop(1).join('').length() }
 
             assertAll(
+                { assert workflow.out.alignment_native[0][0] == [ id:'test' ] },
                 { assert workflow.trace.tasks().findAll { it.name.contains('MAFFT_ALIGN') }.size() == 1 },
                 // No HMM given: nothing went through the hmmalign branch.
                 { assert workflow.trace.tasks().findAll { it.name.contains('HMMER') }.isEmpty() },
@@ -231,6 +238,7 @@ nextflow_workflow {
         then {
             assert workflow.success
             assertAll(
+                { assert workflow.out.alignment_from_hmm[0][0] == [ id:'test' ] },
                 { assert workflow.trace.tasks().findAll { it.name.contains('MAFFT_ALIGN') }.isEmpty() },
                 { assert workflow.out.alignment_native.isEmpty() },
                 { assert path(workflow.out.alignment_from_hmm[0][1]).readLines().findAll { it.startsWith('>') }.size() == 3 },
@@ -255,6 +263,7 @@ nextflow_workflow {
         then {
             assert workflow.success
             assertAll(
+                { assert workflow.out.alignment_native[0][0] == [ id:'test' ] },
                 { assert workflow.trace.tasks().findAll { it.name.contains('MAFFT_ALIGN') }.size() == 1 },
                 { assert workflow.trace.tasks().findAll { it.name.contains('HMMER') }.isEmpty() },
                 { assert workflow.out.alignment_from_hmm.isEmpty() },
