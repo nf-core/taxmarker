@@ -412,6 +412,83 @@ nextflow_process {
 
     }
 
+    test("with an alignment, a flagged or unverified representative is left out of the reference set") {
+
+        when {
+            process {
+                """
+                def dir = file("\${workDir}/exportreference_reference_flagged")
+                dir.mkdirs()
+                // T1: its best sequence is flagged, so the next one stands for it. T2: its only
+                // sequence is flagged. T3: its only sequence never reached the last step.
+                def taxa = [ Flag1: 'Bacteria;T1', Next1: 'Bacteria;T1', Flag2: 'Bacteria;T2', Unver3: 'Bacteria;T3' ]
+                def seqs = file("\${dir}/input.fna")
+                seqs.text = '>Flag1\\nACGTACGT\\n>Next1\\nACGT\\n>Flag2\\nACGT\\n>Unver3\\nACGT\\n'
+                def tax = file("\${dir}/checked.tax")
+                tax.text = taxa.collect { n, t -> "\${n}\\t\${t}\\n" }.join('')
+                def verified = file("\${dir}/verified.tax")
+                verified.text = ['Flag1', 'Next1', 'Flag2'].collect { n -> "\${n}\\t\${taxa[n]}\\n" }.join('')
+                def aln = file("\${dir}/verified.fasta")
+                aln.text = ['Flag1', 'Next1', 'Flag2'].collect { n -> ">\${n}\\nAC-GT\\n" }.join('')
+                def mis = file("\${dir}/mislabels.tsv")
+                mis.text = 'seq_name\\toriginal_label\\tpredicted_label\\tlwr\\toriginal_label_exclusion\\tmismatch_rank\\tmethod\\n' +
+                    ['Flag1', 'Flag2'].collect { n -> "\${n}\\t\${taxa[n]}\\tBacteria;T9\\t1.0\\t1.0\\t2\\tsativa\\n" }.join('')
+                input[0] = [ [ id:'export_test' ], seqs, tax, [], verified, aln, mis ]
+                input[1] = [ 1 ]
+                input[2] = ''
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert path(process.out.reference[0][1]).readLines() == [ 'Next1\tBacteria;T1' ] },
+                { assert path(process.out.reference[0][2]).readLines() == [ '>Next1', 'AC-GT' ] },
+                { assert path(process.out.names[0][1]).readLines() == [ 'Next1' ] },
+            )
+        }
+
+    }
+
+    test("when no sequence passes, every export and the reference set are written empty") {
+
+        when {
+            process {
+                """
+                def dir = file("\${workDir}/exportreference_none")
+                dir.mkdirs()
+                def seqs = file("\${dir}/input.fna")
+                seqs.text = '>A\\nACGT\\n>B\\nACGT\\n'
+                def tax = file("\${dir}/checked.tax")
+                tax.text = 'A\\tBacteria;X\\nB\\tBacteria;Y\\n'
+                def verified = file("\${dir}/verified.tax")
+                verified.text = ''
+                def aln = file("\${dir}/verified.fasta")
+                aln.text = ''
+                input[0] = [ [ id:'export_test' ], seqs, tax, [], verified, aln, [] ]
+                input[1] = [ 1, 'all' ]
+                input[2] = ''
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def gz = { ch -> ch[0][1].collect { f -> path(f).linesGzip } }
+            assertAll(
+                { assert gz(process.out.general) == [ [], [] ] },
+                { assert gz(process.out.addspecies) == [ [], [] ] },
+                { assert gz(process.out.assigntaxonomy) == [ [], [] ] },
+                { assert process.out.names[0][1].collect { f -> path(f).readLines() } == [ [], [] ] },
+                { assert path(process.out.warnings[0][1]).text == '' },
+                { assert path(process.out.reference[0][1]).text == '' },
+                { assert path(process.out.reference[0][2]).text == '' },
+            )
+        }
+
+    }
+
     test("a name of the one-per-species set missing from the alignment fails") {
 
         when {
