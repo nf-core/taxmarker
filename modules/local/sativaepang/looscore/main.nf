@@ -21,16 +21,18 @@ process SATIVAEPANG_LOOSCORE {
     def args = task.ext.args ?: ''
     def prefix = task.ext.prefix ?: "${meta.id}"
     // Each job placed its own folds, but has a directory for every fold, so the union of the shards gives one jplace per fold.
-    // Copy, not link: a link into a shard's work dir dangles when a container mounts only part of work/.
+    // loo-score reads only the manifest, the model and each fold's placements, so only those are gathered, not the folds'
+    // alignment copies. They are copied rather than linked, so that no link points outside what a container mounts.
     """
     mkdir input
     cp -L shard1/*/manifest.json input/
+    for f in shard1/*/model; do
+        if [ -e "\$f" ]; then cp -L "\$f" input/; fi
+    done
     for fold in shard*/*/fold_*; do
         d="input/\$(basename "\$fold")"
         mkdir -p "\$d"
-        for f in "\$fold"/*; do
-            if [ -e "\$f" ]; then cp -fL "\$f" "\$d/"; fi
-        done
+        if [ -e "\$fold/epa_result.jplace" ]; then cp -L "\$fold/epa_result.jplace" "\$d/"; fi
     done
 
     # sativa-epang reads <refjson name>.model from the work directory; loo-place does not pass the copy in the task directory on.
