@@ -43,6 +43,56 @@ nextflow_workflow {
 
     }
 
+    test("taxmarker - equal lengths still go to MAFFT when the prepared input was unaligned") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of([ [ id:'test' ], file(params.pipelines_testdata_base_path + 'taxmarker/testdata/sativa_loo_test.fasta', checkIfExists: true) ])
+                input[1] = null
+                input[2] = null
+                input[3] = 10000
+                input[4] = Channel.of([ [ id:'test' ], false ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assertAll(
+                { assert workflow.out.alignment_native[0][0] == [ id:'test' ] },
+                { assert workflow.trace.tasks().findAll { it.name.contains('MAFFT_ALIGN') }.size() == 1 },
+            )
+        }
+
+    }
+
+    test("taxmarker - an empty input passes through, with nothing to align") {
+
+        when {
+            workflow {
+                """
+                def fasta = File.createTempFile('ensure_aligned_empty', '.fasta')
+                input[0] = Channel.of([ [ id:'test' ], file(fasta.toString()) ])
+                input[1] = params.pipelines_testdata_base_path + 'taxmarker/testdata/barrnap_arc.hmm'
+                input[2] = '16S_rRNA'
+                input[3] = 10000
+                input[4] = Channel.of([ [ id:'test' ], false ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assertAll(
+                { assert workflow.out.alignment_native[0][0] == [ id:'test' ] },
+                { assert workflow.trace.tasks().findAll { it.name.contains('MAFFT_ALIGN') || it.name.contains('HMMER_HMMALIGN') }.isEmpty() },
+                { assert workflow.out.alignment_from_hmm.isEmpty() },
+            )
+        }
+
+    }
+
     test("taxmarker - unaligned, realigned via hmmalign") {
 
         when {

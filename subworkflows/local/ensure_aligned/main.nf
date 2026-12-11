@@ -6,8 +6,8 @@
     length) pass through unchanged. Sequences that aren't are aligned against an HMM
     profile (hmm, optionally a specific named profile within it via hmm_name) using
     hmmalign, then converted back to plain FASTA. Without an HMM they are aligned
-    from scratch with MAFFT instead. No separate mode-switch param needed,
-    detection is by content.
+    from scratch with MAFFT instead. No separate mode-switch param needed:
+    the caller tells from the content whether the input is aligned.
 
     Workflow:
       1. Route by aligned vs unaligned (equal sequence lengths?), as
@@ -67,10 +67,12 @@ workflow ENSURE_ALIGNED {
     main:
     // The verdict is on the whole prepared input, before clustering and the raxtax
     // prefilter: an unaligned input stays unaligned even if the sequences left
-    // happen to share one length.
-    def ch_checked = ch_sequences.join(aligned)
+    // happen to share one length. An empty file, when the prefilter flagged every
+    // sequence, has nothing to align and passes through.
+    // The join fails rather than drop the sequences if the two metas ever differ.
+    def ch_checked = ch_sequences.join(aligned, failOnMismatch: true, failOnDuplicate: true)
         .branch { meta, fasta, is_aligned ->
-            aligned: is_aligned
+            aligned: is_aligned || fasta.isEmpty()
                 return [ meta, fasta ]
             unaligned: true
                 return [ meta, fasta ]
