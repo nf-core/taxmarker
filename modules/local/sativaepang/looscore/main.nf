@@ -21,14 +21,15 @@ process SATIVAEPANG_LOOSCORE {
     def args = task.ext.args ?: ''
     def prefix = task.ext.prefix ?: "${meta.id}"
     // Each job placed its own folds, but has a directory for every fold, so the union of the shards gives one jplace per fold.
+    // Copy, not link: a link into a shard's work dir dangles when a container mounts only part of work/.
     """
     mkdir input
-    ln -s "\$PWD"/shard1/*/manifest.json input/
+    cp -L shard1/*/manifest.json input/
     for fold in shard*/*/fold_*; do
         d="input/\$(basename "\$fold")"
         mkdir -p "\$d"
         for f in "\$fold"/*; do
-            if [ -e "\$f" ]; then ln -sf "\$PWD/\$f" "\$d/"; fi
+            if [ -e "\$f" ]; then cp -fL "\$f" "\$d/"; fi
         done
     done
 
