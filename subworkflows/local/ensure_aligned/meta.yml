@@ -45,8 +45,9 @@ input:
   - aligned:
       type: boolean
       description: |
-        Channel with one value: true if every sequence has the same length, so the
-        input is taken as aligned, as found while preparing the input.
+        true if every sequence has the same length, so the input is taken as
+        aligned, as found while preparing the input. Joined to ch_sequences on meta.
+        Structure: [ val(meta), val(aligned) ]
 output:
   - alignment_native:
       type: file

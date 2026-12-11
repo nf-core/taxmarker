@@ -134,7 +134,8 @@ workflow TAXMARKER {
             log.warn(text)
         }
     }
-    def ch_checked = PREPAREINPUT.out.taxonomy.join(PREPAREINPUT.out.sequences)
+    def ch_taxonomy_checked = PREPAREINPUT.out.taxonomy
+    def ch_checked = ch_taxonomy_checked.join(PREPAREINPUT.out.sequences)
     def ch_aligned = PREPAREINPUT.out.aligned.map { meta, aligned -> [ meta, aligned == 'true' ] }
 
     //
