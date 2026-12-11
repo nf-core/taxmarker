@@ -12,7 +12,7 @@
       2. Build a sativa-epang reference from that tree      (sativaepang/reference)
       3. Deal the reference into leave-one-out folds        (sativaepang/lootasks)
       4. Place every fold via EPA-ng                        (sativaepang/looplace)
-      5. Score placements, report mismatches                (sativaepang/looscore)
+      5. Merge the placement jobs, score, report mismatches (sativaepang/looscore)
       6. Translate the .mis report into this pipeline's own
          mislabels.tsv/summary.txt schema                   (sativaepang/misreport)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -22,7 +22,6 @@ include { TAXONOMY2PHYLOGENY      } from '../taxonomy2phylogeny/main'
 include { SATIVAEPANG_REFERENCE   } from '../../../modules/local/sativaepang/reference/main'
 include { SATIVAEPANG_LOOTASKS    } from '../../../modules/local/sativaepang/lootasks/main'
 include { SATIVAEPANG_LOOPLACE    } from '../../../modules/local/sativaepang/looplace/main'
-include { SATIVAEPANG_MERGEFOLDS  } from '../../../modules/local/sativaepang/mergefolds/main'
 include { SATIVAEPANG_LOOSCORE    } from '../../../modules/local/sativaepang/looscore/main'
 include { SATIVAEPANG_MISREPORT   } from '../../../modules/local/sativaepang/misreport/main'
 
@@ -111,36 +110,24 @@ workflow SATIVA {
             }
     )
 
-    def ch_placed = SATIVAEPANG_LOOPLACE.out.taskdir
-        .map { meta, taskdir -> [ meta - meta.subMap('shard', 'nshards'), meta.nshards, taskdir ] }
-        .branch { _meta, nshards, _taskdir ->
-            one:  nshards <= 1
-            many: nshards > 1
-        }
-
-    // groupKey releases each group as soon as its own shards arrive.
-    SATIVAEPANG_MERGEFOLDS(
-        ch_placed.many
-            .map { meta, nshards, taskdir -> [ groupKey(meta, nshards), taskdir ] }
-            .groupTuple()
-            .map { key, taskdirs -> [ key.target, taskdirs ] }
-    )
-
-    def ch_taskdir = ch_placed.one
-        .map { meta, _nshards, taskdir -> [ meta, taskdir ] }
-        .mix(SATIVAEPANG_MERGEFOLDS.out.taskdir)
-
     // ── Phase 3: Score and report ───────────────────────────────────────────────
     //
-    // refjson and the placed taskdir come from opposite ends of the chain, with no
+    // groupKey releases each group as soon as its own shards arrive; looscore merges them.
+    // refjson and the placed shards come from opposite ends of the chain, with no
     // other guaranteed correlation -- join explicitly rather than relying on
     // emission order.
+    def ch_placed = SATIVAEPANG_LOOPLACE.out.taskdir
+        .map { meta, taskdir -> [ groupKey(meta - meta.subMap('shard', 'nshards'), meta.nshards), taskdir ] }
+        .groupTuple()
+        .map { key, taskdirs -> [ key.target, taskdirs ] }
+
     SATIVAEPANG_LOOSCORE(
-        ch_reference.join(ch_taskdir)
+        ch_reference.join(ch_placed)
     )
 
+    // Only the manifest is read, and loo-place leaves it as lootasks wrote it.
     SATIVAEPANG_MISREPORT(
-        SATIVAEPANG_LOOSCORE.out.mis.join(ch_taskdir)
+        SATIVAEPANG_LOOSCORE.out.mis.join(SATIVAEPANG_LOOTASKS.out.taskdir)
     )
 
     emit:

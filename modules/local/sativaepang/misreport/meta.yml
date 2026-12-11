@@ -28,7 +28,7 @@ input:
     - taskdir:
         type: directory
         description: |
-          The `*.l1o_tasks` directory produced by `sativaepang/looplace`, read only
+          The `*.l1o_tasks` directory produced by `sativaepang/lootasks`, read only
           for its `manifest.json`'s `n_leaves`, the number of sequences scored.
         pattern: "*.l1o_tasks"
 output:

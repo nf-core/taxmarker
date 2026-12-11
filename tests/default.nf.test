@@ -72,7 +72,8 @@ nextflow_pipeline {
         then {
             assert workflow.success
             assertAll(
-                { assert !new File("$outputDir/sativaepang/mergefolds").exists() },
+                { assert !new File("$outputDir/sativaepang/lootasks").exists() },
+                { assert !new File("$outputDir/sativaepang/looplace").exists() },
                 { assert workflow.trace.tasks().findAll { it.name.contains('SATIVAEPANG_LOOPLACE') }*.name == ['NFCORE_TAXMARKER:TAXMARKER:SWF_SATIVA:SATIVAEPANG_LOOPLACE (user-alignment)'] },
                 { assert snapshot(
                     file("$outputDir/mislabels/user-alignment.mislabels.tsv"),
@@ -95,11 +96,9 @@ nextflow_pipeline {
         then {
             assert workflow.success
             assertAll(
-                // Above one job the merge runs and the shards are not published,
-                // see conf/modules.config.
-                { assert new File("$outputDir/sativaepang/mergefolds").exists() },
-                // Nextflow still creates the publish directory, but nothing lands in it.
-                { assert !new File("$outputDir/sativaepang/looplace/user-alignment.l1o_tasks").exists() },
+                // The shards are merged by looscore and not published.
+                { assert !new File("$outputDir/sativaepang/looplace").exists() },
+                { assert workflow.trace.tasks().findAll { it.name.contains('SATIVAEPANG_LOOSCORE') }.size() == 1 },
                 // Each job's name carries its fold range.
                 { assert workflow.trace.tasks().findAll { it.name.contains('SATIVAEPANG_LOOPLACE') }.every { it.name ==~ /.*\(user-alignment (folds \d+-\d+|fold \d+)\)/ } },
                 { assert workflow.trace.tasks().findAll { it.name.contains('SATIVAEPANG_LOOPLACE') }.size() > 1 },
