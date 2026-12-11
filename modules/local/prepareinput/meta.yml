@@ -13,8 +13,11 @@ description: |
   reported in the warnings file.
   Fails with a message listing the offending names if a sequence has no taxonomy, or if rewriting
   makes two different names collide.
-  The sequences are written as FASTA, with headers stripped down to the bare name, and whether
-  they are already aligned (all the same length) is reported.
+  The sequences are written as FASTA, with headers stripped down to the bare name, as EMBOSS
+  seqret wrote them: whitespace and digits inside a sequence are removed, `.` and `~` gaps become
+  `-`, and missing data `?` becomes N in nucleotide and X in protein sequences. Other characters
+  are removed and empty sequences dropped, both reported in the warnings file.
+  Whether the sequences are already aligned (all the same length) is reported.
 keywords:
   - taxonomy
   - fasta

@@ -843,6 +843,42 @@ nextflow_process {
 
     }
 
+    test("taxmarker - sequences are cleaned as EMBOSS seqret did, and empty ones dropped") {
+
+        when {
+            process {
+                """
+                def fasta = File.createTempFile('prepareinput_clean', '.fasta')
+                fasta.text = '>SeqA d__A;p__B\\nAC GT1 2\\tAC\\n>SeqB d__A;p__C\\nACGT!AC\\n>SeqC d__A;p__D\\n\\n>SeqD d__A;p__D\\nAC..TT\\n'
+                input[1] = params.unresolved_rank_pattern
+                input[0] = [ [ id:'prepareinput_test' ], [], file(fasta.toString()) ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def fasta = path(process.out.sequences[0][1]).readLines()
+            def taxonomy = path(process.out.taxonomy[0][1]).readLines()
+            def warnings = path(process.out.warnings[0][1]).readLines()
+
+            assertAll(
+                // Whitespace, digits and other characters are gone, gaps are '-'.
+                { assert fasta == ['>SeqA', 'ACGTAC', '>SeqB', 'ACGTAC', '>SeqD', 'AC--TT'] },
+                // The empty sequence is dropped from both files.
+                { assert taxonomy == ['SeqA\td__A;p__B', 'SeqB\td__A;p__C', 'SeqD\td__A;p__D'] },
+                { assert warnings == [
+                    'Removed characters that are not sequence, gap or missing data from 1 sequence(s): SeqB',
+                    'Dropped 1 empty sequence(s): SeqC',
+                ] },
+                // Without the empty one, all sequences have one length.
+                { assert process.out.aligned[0][1] == 'true' },
+            )
+        }
+
+    }
+
     test("taxmarker - equal-length sequences are aligned") {
 
         when {

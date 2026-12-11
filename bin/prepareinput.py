@@ -64,9 +64,12 @@ def trim_lineage(lineage):
     return ';'.join(ranks)
 
 # EMBOSS seqret wrote this FASTA before, and the results stay the same if it is written
-# as seqret did: '.' and '~' gaps become '-', and missing data '?' becomes N in
-# nucleotide sequences, where X becomes N too, and X in protein sequences.
+# as seqret did: whitespace and digits inside a sequence are removed, '.' and '~' gaps
+# become '-', and missing data '?' becomes N in nucleotide sequences, where X becomes
+# N too, and X in protein sequences. Other characters are dropped, with a warning.
 NUCLEOTIDE = set('ACGTUBDHKMNRSVWYX?-.~')
+IGNORED = re.compile(r'[\s0-9]')
+INVALID = re.compile(r'[^A-Za-z*?.~-]')
 
 def normalise(sequence):
     sequence = sequence.replace('.', '-').replace('~', '-')
@@ -79,11 +82,30 @@ embedded = [embedded_taxonomy(record) for record in records]
 # Names are compared after sanitisation, as all later steps see them: a --taxonomy
 # row A_1 names the sequence >A~1. Headers are stripped down to the bare id, since
 # tree tools such as RAxML-NG and EPA-ng can take the whole header line as the leaf name.
+with_invalid = []
 for record in records:
     record.id = sanitize(record.id)
     record.name = record.id
     record.description = record.id
-    record.seq = Seq(normalise(str(record.seq)))
+    sequence = IGNORED.sub('', str(record.seq))
+    if INVALID.search(sequence):
+        with_invalid.append(record.id)
+        sequence = INVALID.sub('', sequence)
+    record.seq = Seq(normalise(sequence))
+if with_invalid:
+    warnings.append(
+        'Removed characters that are not sequence, gap or missing data from ' + str(len(with_invalid))
+        + ' sequence(s): ' + ', '.join(with_invalid)
+    )
+
+# An empty record has nothing to test, and one would make an aligned input look unaligned.
+empty = [record.id for record in records if not len(record.seq)]
+if empty:
+    warnings.append('Dropped ' + str(len(empty)) + ' empty sequence(s): ' + ', '.join(empty))
+    embedded = [text for record, text in zip(records, embedded) if len(record.seq)]
+    records = [record for record in records if len(record.seq)]
+    if not records:
+        sys.exit('No sequence in --sequences has any residue.')
 sequence_ids = [record.id for record in records]
 
 seq_dups = find_duplicates(sequence_ids)
@@ -104,7 +126,8 @@ if taxonomy_in:
                 continue
             name, _, lineage = line.rstrip('\n').partition('\t')
             lineages[name] = trim_lineage(lineage)
-    rows = [(sanitize(name), lineage) for name, lineage in lineages.items()]
+    # The rows of dropped empty sequences go with them, already reported.
+    rows = [(sanitize(name), lineage) for name, lineage in lineages.items() if sanitize(name) not in empty]
     # --taxonomy may cover more than --sequences, e.g. after --seqgrep.
     known = set(sequence_ids)
     without_sequence = [name for name, _ in rows if name not in known]
