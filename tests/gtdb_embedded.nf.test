@@ -21,9 +21,9 @@ nextflow_pipeline {
             def summary   = path("$outputDir/sativaepang/user-alignment.summary.txt").text
 
             assertAll(
-                // No --taxonomy given: RESOLVETAXONOMY derived it from the combined
+                // No --taxonomy given: PREPAREINPUT derived it from the combined
                 // fixture's own GTDB-style headers instead.
-                { assert new File("$outputDir/resolvetaxonomy").exists() },
+                { assert new File("$outputDir/prepareinput").exists() },
                 // The fixture's 121 sequences come from only 10 species, so WEIGHTED_CLUSTERING's
                 // default (100% identity, uniform weight) keeps one representative per
                 // (cluster, taxon) before GAPFILTER. The count is not derivable by hand

@@ -42,12 +42,9 @@
 %%metro grid: export | 1,1
 %%metro grid: report | 2,1
 
-%%metro process: resolvetaxonomy | RESOLVETAXONOMY
-%%metro process: checkname | CHECKNAMECONSISTENCY
-%%metro process: emboss | EMBOSS_SEQRET
+%%metro process: prepareinput | PREPAREINPUT
 %%metro process: gtdbweight | GTDBWEIGHTTRANSLATE
 %%metro process: weightedclustering | WEIGHTED_CLUSTERING:.*
-%%metro process: checkaligned | ENSURE_ALIGNED:CHECKALIGNED
 %%metro process: hmmalign | ENSURE_ALIGNED:(HMMER_.*|FIND_CONCATENATE)
 %%metro process: mafft | ENSURE_ALIGNED:MAFFT_ALIGN
 %%metro process: gapfilter | GAPFILTER
@@ -72,33 +69,27 @@ graph LR
     subgraph resolve [Input resolution]
         seq_in[ ]
         tax_in[ ]
-        resolvetaxonomy[RESOLVETAXONOMY]
-        checkname[CHECKNAMECONSISTENCY]
-        seq_in -->|main| resolvetaxonomy
-        tax_in -->|main| resolvetaxonomy
-        resolvetaxonomy -->|main| checkname
+        prepareinput[PREPAREINPUT]
+        seq_in -->|main| prepareinput
+        tax_in -->|main| prepareinput
     end
 
     subgraph align [Alignment]
-        emboss[EMBOSS_SEQRET]
         gtdb_metadata_in[ ]
         gtdbweight[GTDBWEIGHTTRANSLATE]
         weightedclustering[WEIGHTED_CLUSTERING]
         raxtax[RAXTAX_PREFILTER]
-        checkaligned[CHECKALIGNED]
         mafft[MAFFT]
         hmm_in[ ]
         hmmalign[HMMALIGN]
         mislabels_raxtax_out[ ]
         gtdb_metadata_in -->|gtdb| gtdbweight
         gtdbweight -->|gtdb| weightedclustering
-        emboss -->|main| weightedclustering
         weightedclustering -->|main| raxtax
-        raxtax -->|main| checkaligned
         raxtax -->|raxtax_flagged| mislabels_raxtax_out
-        checkaligned -->|unaligned| mafft
+        raxtax -->|unaligned| mafft
         hmm_in -->|unaligned| hmmalign
-        checkaligned -->|unaligned| hmmalign
+        raxtax -->|unaligned| hmmalign
     end
 
     subgraph filter [Filtering]
@@ -151,8 +142,8 @@ graph LR
         multiqc -->|main| report_out
     end
 
-    checkname -->|main| emboss
-    checkaligned -->|main| gapfilter
+    prepareinput -->|main| weightedclustering
+    raxtax -->|main| gapfilter
     hmmalign -->|unaligned| profilecover
     mafft -->|unaligned| gapfilter
     gapfilter -->|main| taxonomytree

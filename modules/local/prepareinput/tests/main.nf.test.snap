@@ -1,0 +1,94 @@
+{
+    "taxmarker - embedded taxonomy - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "prepareinput_test"
+                        },
+                        "prepareinput_test.prepared.tax:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "prepareinput_test"
+                        },
+                        "prepareinput_test.prepared.fasta:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "2": [
+                    [
+                        {
+                            "id": "prepareinput_test"
+                        },
+                        "prepareinput_test.warnings.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "3": [
+                    [
+                        {
+                            "id": "prepareinput_test"
+                        },
+                        "true"
+                    ]
+                ],
+                "4": [
+                    "versions.yml:md5,02ff0f16f5c301b8963cdff12dbd6267"
+                ],
+                "aligned": [
+                    [
+                        {
+                            "id": "prepareinput_test"
+                        },
+                        "true"
+                    ]
+                ],
+                "sequences": [
+                    [
+                        {
+                            "id": "prepareinput_test"
+                        },
+                        "prepareinput_test.prepared.fasta:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "taxonomy": [
+                    [
+                        {
+                            "id": "prepareinput_test"
+                        },
+                        "prepareinput_test.prepared.tax:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,02ff0f16f5c301b8963cdff12dbd6267"
+                ],
+                "warnings": [
+                    [
+                        {
+                            "id": "prepareinput_test"
+                        },
+                        "prepareinput_test.warnings.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-02T17:26:27.445968",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    },
+    "rewritten": {
+        "content": [
+            "SeqA\tBacteria;PhylumA;ClassA\nSeqB_1_\tBacteria;PhylumA;ClassB\nSeqC\tBacteria;PhylumB;ClassC\nSeqD_2\tBacteria;PhylumB;ClassD\nSeqE_3\tBacteria;PhylumC;ClassE\n",
+            ">SeqA\nACGTACGTAC\n>SeqB_1_\nACGTACGTAG\n>SeqC\nACGTTCGTAC\n>SeqD_2\nACGATCGTAC\n>SeqE_3\nACGTAACGTC\n"
+        ],
+        "timestamp": "2026-12-02T15:14:29.810909",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    }
+}

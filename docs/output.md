@@ -26,9 +26,7 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
   - [Export](#export) - Final products for use afterwards: a copy of the mislabels table, reference sequences and a reference phylogeny
 - Input preparation
   - [Sequence selection](#sequence-selection) - Keep only the sequences whose header matches `--seqgrep`
-  - [Taxonomy resolution](#taxonomy-resolution) - Read the taxonomy from `--taxonomy` or from the sequence headers
-  - [Name check](#name-check) - Check that sequences and taxonomy name the same sequences, and make the names safe
-  - [Conversion to FASTA](#conversion-to-fasta) - Convert the sequences to FASTA with EMBOSS seqret
+  - [Taxonomy and names](#taxonomy-and-names) - Read the taxonomy from `--taxonomy` or from the sequence headers, make the names safe, check that sequences and taxonomy name the same sequences, and write the sequences as FASTA
 - Weighted clustering
   - [GTDB weights](#gtdb-weights) - Sequence weights computed from GTDB genome metadata
   - [Weight filter](#weight-filter) - Drop sequences below `--min_weight` and make an ungapped copy for VSEARCH
@@ -39,7 +37,6 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
   - [raxtax classification](#raxtax-classification) - Classify every sequence against all the others
   - [raxtax filter](#raxtax-filter) - Flag sequences that raxtax confidently places in another taxon
 - Alignment
-  - [Alignment check](#alignment-check) - Find out whether the sequences are already aligned
   - [Alignment](#alignment) - Align unaligned sequences with hmmalign or MAFFT
   - [HMM profile](#hmm-profile) - The profile picked from `--hmm` by `--hmm_name`
 - Short-sequence filters
@@ -130,14 +127,14 @@ Only with `--seqgrep`.
 [SeqKit](https://bioinf.shenwei.me/seqkit/) `grep` keeps the records whose whole header line matches the pattern, for example `d__Archaea` to keep only the archaea of a GTDB file.
 All later steps see only these records.
 
-### Taxonomy resolution
+### Taxonomy and names
 
 <details markdown="1">
 <summary>Output files</summary>
 
-- `resolvetaxonomy/`
-  - `*.resolved.tax`: the taxonomy of every sequence.
-  - `*.resolved.<ext>`: the sequences in their input format (FASTA, Clustal or PHYLIP), with headers cut down to the sequence name.
+- `prepareinput/`
+  - `*.prepared.tax`: the taxonomy of every sequence, with safe sequence names.
+  - `*.prepared.fasta`: the sequences in FASTA format, with headers cut down to the same safe names.
   - `*.warnings.txt`: one line per warning, for example when taxonomy text in the headers was ignored because `--taxonomy` was given.
     Empty if there were none.
 
@@ -148,32 +145,11 @@ Without it, it is read from the sequence headers, as in GTDB files (`>id taxonom
 Empty or placeholder ranks at the end of a lineage (such as `s__`, `;;` or a name matching `--unresolved_rank_pattern`) are removed, so a sequence annotated only to genus ends at the genus.
 Sequences without any annotation are dropped, with a warning.
 
-### Name check
-
-<details markdown="1">
-<summary>Output files</summary>
-
-- `checknameconsistency/`
-  - `*.checked.tax`: the taxonomy, with safe sequence names.
-  - `*.checked.<ext>`: the sequences in their input format, with the same safe names.
-
-</details>
-
-This step checks that the taxonomy and the sequences list exactly the same sequence names, and stops the pipeline with a list of the names if they do not.
-It then replaces characters that some tools cannot handle (any character other than letters, digits, `_`, `.`, `-`, `|` and `/`) with `_`.
+Characters that some tools cannot handle (any character other than letters, digits, `_`, `.`, `-`, `|` and `/`) are replaced with `_` in the names of both the taxonomy and the sequences.
 These are the names used in all later files, except the `*.general.fna.gz` files in [`export/`](#export), which keep the original headers.
-
-### Conversion to FASTA
-
-<details markdown="1">
-<summary>Output files</summary>
-
-- `emboss/`
-  - `*.fasta`: the checked sequences in FASTA format.
-
-</details>
-
-EMBOSS `seqret` converts the sequences to FASTA, the format all later steps read.
+The names are then compared: rows of `--taxonomy` without a sequence are ignored, with a warning, and the pipeline stops with a list of the names if a sequence has no taxonomy or if two names become the same.
+In the FASTA file, `.` and `~` gaps are written as `-`, and `?` as `N` (`X` in protein sequences).
+This step also finds out whether the sequences are already aligned, that is, whether they all have the same length, for the [alignment](#alignment) step.
 
 ## Weighted clustering
 
@@ -312,21 +288,8 @@ Flagged sequences are reported in the [mislabels table](#mislabels) and do not g
 
 ## Alignment
 
-These steps run for every input, but only unaligned sequences are aligned.
+Only unaligned sequences are aligned: sequences that all have the same length when the input is prepared are taken as aligned and go straight to the [gap filter](#gap-filter).
 See [Aligning the sequences](usage/aligning_sequences.md) for the options.
-
-### Alignment check
-
-<details markdown="1">
-<summary>Output files</summary>
-
-- `checkaligned/`
-  - `*.aligned.fasta` or `*.unaligned.fasta`: the sequences, unchanged.
-
-</details>
-
-The file name shows what the pipeline found: `aligned` if every sequence has the same length, `unaligned` if not.
-Unaligned sequences are aligned in the next step; aligned ones go straight to the [gap filter](#gap-filter).
 
 ### Alignment
 

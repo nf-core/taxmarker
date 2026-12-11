@@ -46,7 +46,7 @@ nextflow_pipeline {
         then {
             assert workflow.success
 
-            def lines = path("$outputDir/resolvetaxonomy/user-alignment.resolved.tax").readLines()
+            def lines = path("$outputDir/prepareinput/user-alignment.prepared.tax").readLines()
 
             assertAll(
                 // The species matching the pattern is trimmed from the end of its lineage ...

@@ -14,19 +14,14 @@ nextflow_pipeline {
         }
 
         then {
-            // stable_path: All files + folders in ${params.outdir}/ with a stable path (including file name)
-            def stable_path = getAllFilesFromDir(params.outdir, relative: true, includeDir: true, ignore: ['pipeline_info/*.{html,json,txt}'])
-            // stable_content: All files in ${params.outdir}/ with stable content
-            def stable_content = getAllFilesFromDir(params.outdir, ignoreFile: 'tests/.nftignore')
             assert workflow.success
             assertAll(
+                // The prepared FASTA is the one of -profile test, whose snapshot covers the whole output.
+                { assert path("$outputDir/prepareinput/user-alignment.prepared.fasta").md5 == '452d9754506eefcb9ed4891fc569f93a' },
                 { assert snapshot(
-                    // pipeline versions.yml file for multiqc from which Nextflow version is removed because we test pipelines on multiple Nextflow versions
                     removeNextflowVersion("$outputDir/pipeline_info/nf_core_taxmarker_software_mqc_versions.yml"),
-                    // All stable path name, with a relative path
-                    stable_path,
-                    // All files with stable contents
-                    stable_content
+                    path("$outputDir/mislabels/user-alignment.mislabels.tsv"),
+                    path("$outputDir/sativaepang/user-alignment.summary.txt")
                 ).match() }
             )
         }
@@ -43,7 +38,7 @@ nextflow_pipeline {
         }
 
         then {
-            def taxonomy = workflow.success ? path("$outputDir/resolvetaxonomy/user-alignment.resolved.tax").readLines() : []
+            def taxonomy = workflow.success ? path("$outputDir/prepareinput/user-alignment.prepared.tax").readLines() : []
             assertAll(
                 { assert workflow.success },
                 { assert taxonomy.size() == 22 },

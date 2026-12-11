@@ -34,12 +34,12 @@ workflow SATIVA {
     ch_input      // channel: [ val(meta), path(taxonomy.tsv), path(alignment) ]
                   //   taxonomy: tab-separated, seq_name <TAB> Kingdom;Phylum;Class;...
                   //   The taxonomic code (BAC/BOT/ZOO/VIR) is the first token.
-                  //   CHECKNAMECONSISTENCY (workflows/taxmarker.nf) has already verified
+                  //   PREPAREINPUT (workflows/taxmarker.nf) has already verified
                   //   this names the same sequences as the alignment and rewritten any
                   //   problematic characters (e.g. parens) by the time it gets here.
                   //   alignment: aligned, labeled sequences in FASTA format -- normalised to
                   //   FASTA and, if it arrived unaligned, aligned via hmmalign or MAFFT, both
-                  //   by the caller (workflows/taxmarker.nf; see EMBOSS_SEQRET and
+                  //   by the caller (workflows/taxmarker.nf; see PREPAREINPUT and
                   //   ENSURE_ALIGNED there) before this subworkflow ever sees it.
 
     taxcode       // value:   sativa-epang taxonomic code: bac/bot/zoo/vir

@@ -1,18 +1,30 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
-name: "resolvetaxonomy"
+name: "prepareinput"
 description: |
-  Resolve the taxonomy for a set of sequences: use an explicit --taxonomy file if one
-  is given (warning, not silently ignoring, if the sequences also carry embedded
-  taxonomy text); otherwise derive taxonomy from each sequence's own FASTA header,
-  GTDB-style (`>id taxonomy;string`), dropping a trailing bracketed metadata block if
-  present. Headers are always stripped down to a bare id in the output sequences,
-  regardless of which taxonomy source was used. Accepts gzipped --sequences input.
-  Trailing empty or placeholder ranks (`unresolved_pattern`) are trimmed.
-  Sequences left with no annotation are dropped and `--taxonomy` rows without a sequence are ignored,
-  both reported in the warnings file.
+  Prepare the taxonomy and sequences for the rest of the pipeline in one step.
+  The taxonomy comes from an explicit --taxonomy file if one is given (warning, not silently
+  ignoring, if the sequences also carry embedded taxonomy text); otherwise it is derived from
+  each sequence's own FASTA header, GTDB-style (`>id taxonomy;string`), dropping a trailing
+  bracketed metadata block if present. Accepts gzipped input.
+  Every character outside `A-Za-z0-9_.|/-` in the names is rewritten to an underscore, so tree
+  tools do not mangle them, and taxonomy and sequence names are compared after this rewriting.
+  Trailing empty or placeholder ranks (`unresolved_pattern`) are trimmed, sequences left with no
+  annotation are dropped, and `--taxonomy` rows without a sequence are ignored; each of these is
+  reported in the warnings file.
+  Fails with a message listing the offending names if a sequence has no taxonomy, or if rewriting
+  makes two different names collide.
+  The sequences are written as FASTA, with headers stripped down to the bare name, as EMBOSS
+  seqret wrote them: whitespace and digits inside a sequence are removed, `.` and `~` gaps become
+  `-`, and missing data `?` becomes N in nucleotide and X in protein sequences. Other characters
+  are removed and empty sequences dropped, both reported in the warnings file. As in seqret,
+  each sequence is taken as nucleotide when all its letters are nucleotide codes, so a short
+  protein fragment written only with those letters gets N for `?`. Unlike seqret, `#` is removed
+  rather than turned into N.
+  Whether the sequences are already aligned (all the same length) is reported.
 keywords:
   - taxonomy
   - fasta
+  - validation
   - taxmarker
 tools:
   - "biopython":
@@ -38,7 +50,7 @@ input:
         pattern: "*.{tax,tsv,tax.gz,tsv.gz}"
     - sequences:
         type: file
-        description: Sequences in FASTA, Clustal or PHYLIP format, aligned or not, plain or gzipped.
+        description: Sequences in FASTA, Clustal or PHYLIP format (detected by content, not extension), aligned or not, plain or gzipped.
         pattern: "*.{fa,fasta,fna,faa,afa,mfa,alnfna,alnfaa,aln,phy,phylip,fa.gz,fasta.gz,fna.gz,faa.gz,afa.gz,mfa.gz,alnfna.gz,alnfaa.gz,aln.gz,phy.gz,phylip.gz}"
   - unresolved_pattern:
       type: string
@@ -53,19 +65,19 @@ output:
           type: map
           description: Groovy Map containing sample information. e.g. `[
             id:'sample1' ]`
-      - resolved_taxonomy:
+      - prepared_taxonomy:
           type: file
-          description: The resolved taxonomy, either passed through from the input file or derived from sequence headers.
-          pattern: "*.resolved.tax"
+          description: The taxonomy of every sequence, with problematic characters rewritten in the seq_name column.
+          pattern: "*.prepared.tax"
   sequences:
     - - meta:
           type: map
           description: Groovy Map containing sample information. e.g. `[
             id:'sample1' ]`
-      - resolved_sequences:
+      - prepared_sequences:
           type: file
-          description: The input sequences (same format as the input -- FASTA, Clustal or PHYLIP), headers stripped down to a bare id.
-          pattern: "*.resolved.*"
+          description: The sequences in FASTA format, headers stripped down to the name, with the same rewriting as the taxonomy.
+          pattern: "*.prepared.fasta"
   warnings:
     - - meta:
           type: map
@@ -75,6 +87,14 @@ output:
           type: file
           description: One line per warning (e.g. embedded taxonomy text ignored in favour of an explicit --taxonomy file); empty if none.
           pattern: "*.warnings.txt"
+  aligned:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information. e.g. `[
+            id:'sample1' ]`
+      - cat aligned.txt:
+          type: string
+          description: "`true` if every sequence has the same length (or there is only one), so the sequences are taken as aligned; `false` otherwise."
   versions:
     - - ${task.process}:
           type: string
@@ -82,6 +102,9 @@ output:
       - python:
           type: string
           description: The version of Python
+      - biopython:
+          type: string
+          description: The version of Biopython
 topics:
   versions:
     - - ${task.process}:
@@ -90,7 +113,12 @@ topics:
       - python:
           type: string
           description: The version of Python
+      - biopython:
+          type: string
+          description: The version of Biopython
 authors:
   - "@erikrikarddaniel"
+  - "@Aaramis"
 maintainers:
   - "@erikrikarddaniel"
+  - "@Aaramis"
