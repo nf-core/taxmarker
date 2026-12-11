@@ -16,7 +16,10 @@ description: |
   The sequences are written as FASTA, with headers stripped down to the bare name, as EMBOSS
   seqret wrote them: whitespace and digits inside a sequence are removed, `.` and `~` gaps become
   `-`, and missing data `?` becomes N in nucleotide and X in protein sequences. Other characters
-  are removed and empty sequences dropped, both reported in the warnings file.
+  are removed and empty sequences dropped, both reported in the warnings file. As in seqret,
+  each sequence is taken as nucleotide when all its letters are nucleotide codes, so a short
+  protein fragment written only with those letters gets N for `?`. Unlike seqret, `#` is removed
+  rather than turned into N.
   Whether the sequences are already aligned (all the same length) is reported.
 keywords:
   - taxonomy

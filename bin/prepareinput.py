@@ -83,8 +83,10 @@ embedded = [embedded_taxonomy(record) for record in records]
 # row A_1 names the sequence >A~1. Headers are stripped down to the bare id, since
 # tree tools such as RAxML-NG and EPA-ng can take the whole header line as the leaf name.
 with_invalid = []
+raw_length = {}
 for record in records:
     record.id = sanitize(record.id)
+    raw_length[record.id] = len(record.seq)
     record.name = record.id
     record.description = record.id
     sequence = IGNORED.sub('', str(record.seq))
@@ -176,8 +178,15 @@ SeqIO.write(records, sequences_out, 'fasta')
 
 # A single distinct length across every record means the sequences are already
 # aligned (or there's only one record, which is trivially "aligned").
+aligned = len({len(record.seq) for record in records}) <= 1
+# Removing characters can make an aligned input unaligned, and it is then aligned again.
+if not aligned and len({raw_length[record.id] for record in records}) <= 1:
+    warnings.append(
+        'The sequences had one length before characters were removed, but not after: '
+        'the input is taken as unaligned and will be aligned.'
+    )
 with open(aligned_out, 'w') as fh:
-    print('true' if len({len(record.seq) for record in records}) <= 1 else 'false', file=fh)
+    print('true' if aligned else 'false', file=fh)
 
 with open(warnings_out, 'w') as fh:
     for warning in warnings:

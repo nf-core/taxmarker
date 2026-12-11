@@ -755,7 +755,7 @@ nextflow_process {
                 def tax = File.createTempFile('prepareinput_phylip', '.tax')
                 tax.text = 'SeqA\\td__A;p__B\\nSeqB\\td__A;p__C\\n'
                 def phylip = File.createTempFile('prepareinput_phylip', '.phy')
-                phylip.text = ' 2 10\\nSeqA      ACGT?~~-xu\\nSeqB      MKLV?~~-WY\\n'
+                phylip.text = ' 2 11\\nSeqA      ACGT?~~-xuX\\nSeqB      MKLV?~~-WYQ\\n'
                 input[1] = params.unresolved_rank_pattern
                 input[0] = [ [ id:'prepareinput_test' ], file(tax.toString()), file(phylip.toString()) ]
                 """
@@ -769,8 +769,9 @@ nextflow_process {
 
             assertAll(
                 { assert sequences.toString().endsWith('.prepared.fasta') },
-                // As EMBOSS seqret wrote it: '~' gaps become '-', and '?' becomes N in nucleotide and X in protein sequences.
-                { assert sequences.text == '>SeqA\nACGTN---nu\n>SeqB\nMKLVX---WY\n' },
+                // As EMBOSS seqret wrote it: '~' gaps become '-', '?' becomes N in nucleotide and X in protein
+                // sequences, and X and x become N and n in nucleotide sequences.
+                { assert sequences.text == '>SeqA\nACGTN---nuN\n>SeqB\nMKLVX---WYQ\n' },
             )
         }
 
@@ -874,6 +875,32 @@ nextflow_process {
                 ] },
                 // Without the empty one, all sequences have one length.
                 { assert process.out.aligned[0][1] == 'true' },
+            )
+        }
+
+    }
+
+    test("taxmarker - characters removed from an aligned input make it unaligned, with a warning") {
+
+        when {
+            process {
+                """
+                def fasta = File.createTempFile('prepareinput_breaks', '.fasta')
+                fasta.text = '>SeqA d__A;p__B\\nACGT-ACGT\\n>SeqB d__A;p__C\\nACGT!ACGT\\n'
+                input[1] = params.unresolved_rank_pattern
+                input[0] = [ [ id:'prepareinput_test' ], [], file(fasta.toString()) ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert process.out.aligned[0][1] == 'false' },
+                { assert path(process.out.warnings[0][1]).readLines() == [
+                    'Removed characters that are not sequence, gap or missing data from 1 sequence(s): SeqB',
+                    'The sequences had one length before characters were removed, but not after: the input is taken as unaligned and will be aligned.',
+                ] },
             )
         }
 
