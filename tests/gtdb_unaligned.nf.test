@@ -9,7 +9,8 @@ nextflow_pipeline {
 
         when {
             params {
-                outdir = "$outputDir"
+                outdir           = "$outputDir"
+                align_chunk_size = 20
             }
         }
 
@@ -25,6 +26,8 @@ nextflow_pipeline {
                 // concatenated alignment under "alignment".
                 { assert new File("$outputDir/hmmer").exists() },
                 { assert new File("$outputDir/alignment").exists() },
+                // Aligned in chunks, to the same bytes as in one job: ensure_aligned's own tests compare the two.
+                { assert workflow.trace.tasks().findAll { it.name.contains('HMMER_HMMALIGN') }.size() > 1 },
                 { assert path("$outputDir/alignment/user-alignment.afa").md5 == '6a24de8c4d96af84bdaae6f7d6277f79' },
                 // Same real dataset, same guaranteed positive control, as the pre-aligned
                 // test_gtdb tests -- confirms hmmalign produced a genuinely usable
@@ -32,28 +35,6 @@ nextflow_pipeline {
                 { assert mislabels.contains('DupHaloA') },
                 { assert mislabels.contains('DupSulfoA') },
                 { assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/nf_core_taxmarker_software_mqc_versions.yml")).match("versions") },
-            )
-        }
-
-    }
-
-    test("-profile test_gtdb_unaligned, aligned in chunks") {
-
-        when {
-            params {
-                outdir           = "$outputDir"
-                skip_sativa      = true
-                align_chunk_size = 20
-            }
-        }
-
-        then {
-            assert workflow.success
-
-            assertAll(
-                { assert workflow.trace.tasks().findAll { it.name.contains('HMMER_HMMALIGN') }.size() > 1 },
-                // Same alignment, byte for byte, as the unchunked test above.
-                { assert path("$outputDir/alignment/user-alignment.afa").md5 == '6a24de8c4d96af84bdaae6f7d6277f79' },
             )
         }
 
