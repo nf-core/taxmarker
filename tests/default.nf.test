@@ -234,6 +234,9 @@ nextflow_pipeline {
             assertAll(
                 { assert !log.contains("ML tree search (simplified)") },
                 { assert log.contains("--rate-scalers on") },
+                // RAxML-NG can crash at random with more than one worker, which it may start for several starting trees.
+                { assert log.contains("--workers 1") },
+                { assert new File("$outputDir/raxmlng").list().sort() == ['bestModel', 'bestTree', 'log', 'mlTrees', 'startTree'].collect { suffix -> "user-alignment.raxml.${suffix}".toString() } },
             )
         }
     }
@@ -275,6 +278,7 @@ nextflow_pipeline {
                 { assert searches.size() > 1 },
                 { assert partCommands.size() > 1 },
                 { assert partCommands.every { c -> c.contains("--fast") } },
+                { assert new File("$outputDir/raxmlng").list().sort() == ['bestModel', 'bestTree', 'log'].collect { suffix -> "user-alignment.raxml.${suffix}".toString() } },
                 { assert new File("$outputDir/raxmlng/user-alignment.raxml.bestTree").text.trim().endsWith(";") },
                 { assert new File("$outputDir/raxmlng/user-alignment.raxml.bestModel").text.startsWith("GTR") },
                 { assert new File("$outputDir/mislabels/user-alignment.mislabels.tsv").exists() },
