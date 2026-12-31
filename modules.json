@@ -43,17 +43,17 @@
                     },
                     "raxmlng/evaluate": {
                         "branch": "master",
-                        "git_sha": "ab7fc9664af8979ecc32818dc5af6195daff94b7",
+                        "git_sha": "cfd1873a31559ab26e48909857855795968048c7",
                         "installed_by": ["modules"]
                     },
                     "raxmlng/moose": {
                         "branch": "master",
-                        "git_sha": "eb44d4f0bf0da54ea9ef40e56262d3d3dee7ba52",
+                        "git_sha": "cfd1873a31559ab26e48909857855795968048c7",
                         "installed_by": ["modules"]
                     },
                     "raxmlng/search": {
                         "branch": "master",
-                        "git_sha": "227f85fe957700782b200df6aea9a0a288aff4a9",
+                        "git_sha": "cfd1873a31559ab26e48909857855795968048c7",
                         "installed_by": ["modules"]
                     },
                     "seqkit/grep": {

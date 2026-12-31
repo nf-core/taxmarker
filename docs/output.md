@@ -449,7 +449,8 @@ This tree is the constraint of the RAxML-NG search: the reference tree must keep
   - `*.raxml.bestTree`: the reference tree, constrained by the taxonomy tree.
   - `*.raxml.bestModel`: the substitution model and its parameters.
   - `*.raxml.log`: the RAxML-NG log.
-  - `*.raxml.mlTrees`, `*.raxml.startTree`: all trees found in the search, and the trees it started from.
+  - `*.raxml.startTree`: the tree or trees the search started from.
+  - `*.raxml.mlTrees`: with `--raxmlng_fast false`, all trees found in the search.
 
 </details>
 

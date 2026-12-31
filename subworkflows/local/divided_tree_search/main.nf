@@ -39,7 +39,7 @@ workflow DIVIDED_TREE_SEARCH {
                 if (n < 4) {
                     error("The root part of the divided tree for ${meta.id} has fewer than 4 sequences (${n}), too few for model selection: raise --tree_part_reps or name a model with --raxmlng_model.")
                 }
-                [ meta, fasta, 'DNA' ]
+                [ meta, fasta, [], 'DNA', [], [], [] ]
             }
     )
 
@@ -49,19 +49,11 @@ workflow DIVIDED_TREE_SEARCH {
         .mix(RAXMLNG_MOOSE.out.best_model.map { meta, best -> [ meta.id, best.text.split(',')[0].trim() ] })
     // ch_models: [ input id, fixed model ]
 
-    def ch_parts = ch_split
-        .map { part, fasta, constraint, _model -> [ part.parent, part, fasta, constraint ] }
-        .combine(ch_models, by: 0)
-        .map { _id, part, fasta, constraint, model -> [ part, fasta, constraint, model ] }
-    // ch_parts: [ part meta, fasta, constraint, model ]
-
-    // The fasta and constraint inputs are paired by position: both come from ch_parts, so keep it that way.
     RAXMLNG_SEARCH(
-        ch_parts.map { part, fasta, _constraint, model -> [ part, fasta, model ] },
-        [],
-        ch_parts.map { _part, _fasta, constraint, _model -> constraint },
-        [],
-        []
+        ch_split
+            .map { part, fasta, constraint, _model -> [ part.parent, part, fasta, constraint ] }
+            .combine(ch_models, by: 0)
+            .map { _id, part, fasta, constraint, model -> [ part, fasta, [], model, constraint, [], [], [] ] }
     )
 
     // A part whose constraint tree is fully resolved is not searched; its tree goes to the graft as it is.
@@ -91,7 +83,7 @@ workflow DIVIDED_TREE_SEARCH {
             .map { meta, alignment, _guide_tree, _model -> [ meta.id, meta, alignment ] }
             .join(TREEGRAFT.out.tree.map { meta, tree -> [ meta.id, tree ] })
             .join(ch_models)
-            .map { _id, meta, alignment, tree, model -> [ meta, alignment, tree, model ] }
+            .map { _id, meta, alignment, tree, model -> [ meta, alignment, tree, model, [], [], [] ] }
     )
 
     emit:

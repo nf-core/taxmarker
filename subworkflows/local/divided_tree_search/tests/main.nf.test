@@ -117,7 +117,7 @@ nextflow_workflow {
                 { assert new File(moose[0], '.command.sh').text.contains('--data-type DNA') },
                 // The selection runs on the alignment of the root part, not on the whole alignment or another part.
                 { assert (new File(moose[0], '.command.sh').text =~ /--msa (\S+)/)[0][1].endsWith('.root.fasta') },
-                { assert new File(moose[0], 'test.root.fasta').readLines().count { it.startsWith('>') } < 18 },
+                { assert new File(moose[0], 'input_alignment/test.root.fasta').readLines().count { line -> line.startsWith('>') } < 18 },
                 // The four searches and the evaluation all got the selected model, none the word DNA.
                 { assert taskDirs(workDir, 'DIVIDED_TREE_SEARCH:RAXMLNG_SEARCH').collect(modelOf) == [ chosen ] * 4 },
                 { assert taskDirs(workDir, 'DIVIDED_TREE_SEARCH:RAXMLNG_EVALUATE').collect(modelOf) == [ chosen ] },
